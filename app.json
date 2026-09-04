@@ -1,0 +1,96 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 20001,
+    "appName": "Trends",
+    "appType": "app",
+    "version": {
+      "code": 60,
+      "name": "2.40.0"
+    },
+    "icon": "icon.png",
+    "vender": "zepp",
+    "description": "Weekly habit scores for Amazfit Active 2"
+  },
+  "permissions": ["data:os.device.info", "device:os.local_storage", "data:user.hd.sleep", "data:user.hd.workout", "data:user.hd.pai", "data:user.hd.step", "data:user.hd.stand"],
+  "runtime": {
+    "apiVersion": {
+      "compatible": "4.0",
+      "target": "4.0",
+      "minVersion": "4.0"
+    }
+  },
+  "debug": false,
+  "targets": {
+    "gt": {
+      "module": {
+        "page": {
+          "pages": ["page/gt/home/index.page"]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "preview.png",
+              "name": "Trends",
+              "i18n": {
+                "en-US": {
+                  "name": "Trends"
+                }
+              },
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
+        },
+        "app-widget": {
+          "widgets": [
+            {
+              "path": "app-widget/index",
+              "icon": "icon.png",
+              "name": "Trends",
+              "i18n": {
+                "en-US": {
+                  "name": "Trends"
+                }
+              },
+              "runtime": {
+                "type": "js"
+              }
+            }
+          ]
+        }
+      },
+      "platforms": [
+        {
+          "st": "r"
+        },
+        {
+          "st": "s"
+        }
+      ],
+      "designWidth": 480
+    }
+  },
+  "i18n": {
+    "en-US": {
+      "appName": "Trends",
+      "app-widget": {
+        "widgets": [
+          {
+            "name": "Trends"
+          }
+        ]
+      }
+    }
+  },
+  "defaultLanguage": "en-US"
+}
