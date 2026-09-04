@@ -17,9 +17,9 @@ import {
   signedStreak,
   weekAvg,
   paiTrend,
-  paiAvgDiff,
+  paiMedDiff,
   moveWeek,
-  moveRun,
+  moveStreak,
 } from "./diary.js";
 
 const ACTIVE = 0x34e073;
@@ -96,7 +96,7 @@ export function drawTrendCard(compact) {
   // Streak: consecutive tail transitions. Arrow: full-window avg diff.
   const paiVals = paiWeek.slice().reverse();
   const paiStreak = paiTrend(paiVals);
-  const paiAvg = paiAvgDiff(paiVals);
+  const paiAvg = paiMedDiff(paiVals);
   const paiArrow = paiAvg < 0 ? "▼" : "▲";
   const paiArrowColor = paiAvg < 0 ? BAD : ACTIVE;
 
@@ -106,10 +106,10 @@ export function drawTrendCard(compact) {
     getMonth: () => now.getMonth() + 1,
     getDate: () => now.getDate(),
   });
-  const moveStreak = moveRun(move.vals);
-  const moveArrow = moveStreak > 0 ? "▲" : moveStreak < 0 ? "▼" : "•";
+  const moveStreakVal = moveStreak(move.vals, move.mean);
+  const moveArrow = moveStreakVal > 0 ? "▲" : moveStreakVal < 0 ? "▼" : "•";
   const moveArrowColor =
-    moveStreak > 0 ? ACTIVE : moveStreak < 0 ? BAD : 0x999999;
+    moveStreakVal > 0 ? ACTIVE : moveStreakVal < 0 ? BAD : 0x999999;
   const rows = [
     {
       emoji: "🛏️",
@@ -141,10 +141,10 @@ export function drawTrendCard(compact) {
     },
     {
       emoji: "🚶",
-      main: fmtStreak(moveStreak),
+      main: fmtStreak(moveStreakVal),
       extra: moveArrow,
       extraColor: moveArrowColor,
-      streak: moveStreak,
+      streak: moveStreakVal,
     },
   ];
 

@@ -301,24 +301,29 @@ export function moveDaily(steps, stepsGoal, stand, standGoal) {
   return Math.round((sp + tp) / 2);
 }
 
-// Directional run over daily values (oldest -> newest, null = missing):
-// +N while rising-or-flat, -N while falling. Pending today is dropped,
-// gaps break the run, fewer than 2 points gives 0.
-export function moveRun(vals) {
-  let arr = vals.slice();
-  if (arr.length && arr[arr.length - 1] === null) arr = arr.slice(0, -1);
-  if (arr.length < 2) return 0;
-  const up = arr[arr.length - 1] >= arr[arr.length - 2];
+// Consecutive run of daily move scores at/above the 7-day mean
+// (positive) or below it (negative). Anchors on the latest day with
+// data; missing days break the run. Returns 0 when there is nothing to
+// judge yet.
+export function moveStreak(vals, mean) {
+  const arr = vals.slice().reverse();
+  let i = 0;
+  while (i < arr.length && arr[i] === null) i += 1;
+  if (i >= arr.length) return 0;
+  const up = arr[i] >= mean;
   let n = 1;
-  for (let i = arr.length - 1; i > 0; i -= 1) {
-    if (arr[i] === null || arr[i - 1] === null) break;
-    if (up ? arr[i] >= arr[i - 1] : arr[i] < arr[i - 1]) n += 1;
+  while (i < arr.length - 1) {
+    const v = arr[i + 1];
+    if (v === null) break;
+    if (up ? v >= mean : v < mean) n += 1;
     else break;
+    i += 1;
   }
   return up ? n : -n;
 }
 
-// Last-7-days move values (oldest first, null when missing) + their mean.
+// Last-7-days move values (oldest first, null when missing) + a mean
+// baseline over up to 30 stored days (falls back to 50 when no data).
 export function moveWeek(time) {
   const log = loadLog();
   const byDate = {};
@@ -337,12 +342,18 @@ export function moveWeek(time) {
       byDate[t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate()];
     vals.push(e && typeof e.move === "number" ? e.move : null);
   }
-  const present = vals.filter((v) => v !== null);
+  const present30 = [];
+  for (let i = 0; i < STORED_DAYS; i += 1) {
+    const t = new Date(base - i * 86400000);
+    const e =
+      byDate[t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate()];
+    if (e && typeof e.move === "number") present30.push(e.move);
+  }
   return {
     vals,
-    mean: present.length
-      ? Math.round(present.reduce((a, b) => a + b, 0) / present.length)
-      : 0,
+    mean: present30.length
+      ? Math.round(present30.reduce((a, b) => a + b, 0) / present30.length)
+      : 50,
   };
 }
 
@@ -360,13 +371,17 @@ export function paiTrend(vals) {
   return up ? n : -n;
 }
 
-// Average day-over-day difference across the full window
-// (oldest -> newest): > 0 rising, < 0 falling, 0 flat.
-export function paiAvgDiff(vals) {
+// Median of consecutive day-over-day differences (oldest -> newest):
+// robust to outlier days, unlike the endpoint-sensitive average.
+export function paiMedDiff(vals) {
   if (!vals || vals.length < 2) return 0;
-  let sum = 0;
-  for (let i = 1; i < vals.length; i += 1) sum += vals[i] - vals[i - 1];
-  return sum / (vals.length - 1);
+  const diffs = [];
+  for (let i = 1; i < vals.length; i += 1) diffs.push(vals[i] - vals[i - 1]);
+  diffs.sort((a, b) => a - b);
+  const mid = Math.floor(diffs.length / 2);
+  return diffs.length % 2
+    ? diffs[mid]
+    : (diffs[mid - 1] + diffs[mid]) / 2;
 }
 
 // Rest day: Saturdays always count.

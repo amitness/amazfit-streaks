@@ -19,9 +19,9 @@ import {
   signedStreak,
   weekAvg,
   paiTrend,
-  paiAvgDiff,
+  paiMedDiff,
   moveDaily,
-  moveRun,
+  moveStreak,
   moveWeek,
   STEPS_FALLBACK,
   STAND_FALLBACK,
@@ -56,8 +56,8 @@ Page(
       );
       logDay({
         d: todayKey(time),
-        wake: info.endTime || 0,
-        onset: info.startTime || 0,
+        wake: info.endTime > 0 ? info.endTime % 1440 : 0,
+        onset: info.startTime > 0 ? info.startTime : 0,
         gym: trainedToday(history, dayStartMs, nowMs),
         move,
       });
@@ -140,15 +140,15 @@ Page(
       // Streak: consecutive tail transitions. Arrow: full-window avg diff.
       const paiVals = (new Pai().getLastWeek() || []).reverse();
       const paiStreak = paiTrend(paiVals);
-      const paiAvg = paiAvgDiff(paiVals);
+      const paiAvg = paiMedDiff(paiVals);
       const paiArrow = paiAvg < 0 ? "▼" : "▲";
       const paiArrowColor = paiAvg < 0 ? COLORS.bad : COLORS.active;
 
       const move = moveWeek(time);
-      const moveStreak = moveRun(move.vals);
-      const moveArrow = moveStreak > 0 ? "▲" : moveStreak < 0 ? "▼" : "•";
+      const moveStreakVal = moveStreak(move.vals, move.mean);
+      const moveArrow = moveStreakVal > 0 ? "▲" : moveStreakVal < 0 ? "▼" : "•";
       const moveArrowColor =
-        moveStreak > 0 ? COLORS.active : moveStreak < 0 ? COLORS.bad : 0x999999;
+        moveStreakVal > 0 ? COLORS.active : moveStreakVal < 0 ? COLORS.bad : 0x999999;
 
       const fmtStreak = (n) => (n > 0 ? "+" + n : String(n));
       const rows = [
@@ -182,10 +182,10 @@ Page(
         },
         {
           emoji: "🚶",
-          main: fmtStreak(moveStreak),
+          main: fmtStreak(moveStreakVal),
           extra: moveArrow,
           extraColor: moveArrowColor,
-          streak: moveStreak,
+          streak: moveStreakVal,
         },
       ];
 
