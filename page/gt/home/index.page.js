@@ -14,6 +14,7 @@ import {
   trainedToday,
   todayKey,
   isSleepHit,
+  isSleepTimeHit,
   isBedHit,
   isGymHit,
   signedStreak,
@@ -58,6 +59,7 @@ Page(
         d: todayKey(time),
         wake: info.endTime > 0 ? info.endTime % 1440 : 0,
         onset: info.startTime > 0 ? info.startTime : 0,
+        totalTime: info.totalTime > 0 ? info.totalTime : 0,
         gym: trainedToday(history, dayStartMs, nowMs),
         move,
       });
@@ -106,6 +108,11 @@ Page(
         isHit: (e) => isSleepHit(e, cutoff),
         hasData: (e) => e.wake > 0,
       });
+      const sleepTimeStreak = signedStreak({
+        today,
+        isHit: (e) => isSleepTimeHit(e),
+        hasData: (e) => (e.totalTime || 0) > 0,
+      });
       const bedStreak = signedStreak({
         today,
         isHit: (e) => isBedHit(e),
@@ -130,6 +137,11 @@ Page(
         today,
         isHit: (e) => isSleepHit(e, cutoff),
         hasData: (e) => e.wake > 0,
+      });
+      const sleepTimeAvg = weekAvg({
+        today,
+        isHit: (e) => isSleepTimeHit(e),
+        hasData: (e) => (e.totalTime || 0) > 0,
       });
       const gymAvg = weekAvg({
         today,
@@ -165,6 +177,13 @@ Page(
           extra: avgArrow(sleepAvg),
           extraColor: avgColor(sleepAvg),
           streak: sleepStreak,
+        },
+        {
+          emoji: "💤",
+          main: fmtStreak(sleepTimeStreak),
+          extra: avgArrow(sleepTimeAvg),
+          extraColor: avgColor(sleepTimeAvg),
+          streak: sleepTimeStreak,
         },
         {
           emoji: "🏋️",

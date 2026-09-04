@@ -12,6 +12,7 @@ import {
 import {
   getCutoff,
   isSleepHit,
+  isSleepTimeHit,
   isBedHit,
   isGymHit,
   signedStreak,
@@ -58,6 +59,11 @@ export function drawTrendCard(compact) {
     isHit: (e) => isSleepHit(e, cutoff),
     hasData: (e) => e.wake > 0,
   });
+  const sleepTimeStreak = signedStreak({
+    today,
+    isHit: (e) => isSleepTimeHit(e),
+    hasData: (e) => (e.totalTime || 0) > 0,
+  });
   const bedStreak = signedStreak({
     today,
     isHit: (e) => isBedHit(e),
@@ -80,6 +86,11 @@ export function drawTrendCard(compact) {
     today,
     isHit: (e) => isSleepHit(e, cutoff),
     hasData: (e) => e.wake > 0,
+  });
+  const sleepTimeAvg = weekAvg({
+    today,
+    isHit: (e) => isSleepTimeHit(e),
+    hasData: (e) => (e.totalTime || 0) > 0,
   });
   const gymAvg = weekAvg({
     today,
@@ -126,6 +137,13 @@ export function drawTrendCard(compact) {
       streak: sleepStreak,
     },
     {
+      emoji: "💤",
+      main: fmtStreak(sleepTimeStreak),
+      extra: avgArrow(sleepTimeAvg),
+      extraColor: avgColor(sleepTimeAvg),
+      streak: sleepTimeStreak,
+    },
+    {
       emoji: "🏋️",
       main: fmtStreak(gymStreak),
       extra: avgArrow(gymAvg),
@@ -161,11 +179,11 @@ export function drawTrendCard(compact) {
     const numW = 84;
     const trendW = 50;
     const gap = 8;
-    const lineH = 44;
-    const rowStep = 48;
+    const lineH = 38;
+    const rowStep = 40;
     const rowW = emojiW + gap + numW + gap + trendW;
     const x0 = Math.round((size.w - rowW) / 2);
-    const y0 = 16;
+    const y0 = 12;
     rows.forEach((r, ri) => {
       const y = y0 + ri * rowStep;
       hmUI.createWidget(hmUI.widget.TEXT, {

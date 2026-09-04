@@ -16,11 +16,11 @@ export const DEVICE_WIDTH = screenWidth;
 
 export const TITLE = {
   x: px(30),
-  y: px(30),
+  y: px(26),
   w: DEVICE_WIDTH - px(60),
-  h: px(24),
+  h: px(18),
   color: 0x999999,
-  text_size: px(22),
+  text_size: px(16),
   align_h: hmUI.align.CENTER_H,
   align_v: hmUI.align.CENTER_V,
   text_style: hmUI.text_style.NONE,
@@ -45,5 +45,5 @@ export const COLORS = {
 };
 
 export function rowY(i) {
-  return px(66) + i * px(68);
+  return px(50) + i * px(68);
 }

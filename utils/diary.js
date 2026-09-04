@@ -11,6 +11,7 @@ const STORED_DAYS = 30; //retained history (backfill + sparse days)
 export const DEFAULT_CUTOFF = 390; // 06:30 in minutes from 0:00
 export const GYM_MIN_SECONDS = 600; // 10 min
 export const PAI_TARGET = 100; // rolling 7-day PAI guidance
+export const SLEEP_TIME_TARGET = 450; // 7h30 in minutes
 export const STEPS_FALLBACK = 8000;
 export const STAND_FALLBACK = 12; // hours
 export const BED_START = 1080; // 18:00, guards post-midnight starts
@@ -71,9 +72,10 @@ export function logDay(entry) {
   if (existing) {
     if (entry.wake > 0) existing.wake = entry.wake;
     if (entry.onset > 0) existing.onset = entry.onset;
+    if (entry.totalTime > 0) existing.totalTime = entry.totalTime;
     if (entry.gym === true) existing.gym = true;
     if ((entry.move || 0) > (existing.move || 0)) existing.move = entry.move;
-  } else log.push({ d: entry.d, wake: entry.wake || 0, onset: entry.onset || 0, gym: entry.gym === true, move: entry.move || 0 });
+  } else log.push({ d: entry.d, wake: entry.wake || 0, onset: entry.onset || 0, totalTime: entry.totalTime || 0, gym: entry.gym === true, move: entry.move || 0 });
   return saveLog(log);
 }
 
@@ -156,6 +158,11 @@ export function weekdayOf(dateKey) {
 
 export function isSleepHit(entry, cutoff) {
   return entry.wake > 0 && entry.wake <= cutoff;
+}
+
+// Total sleep at/above the 7h30 target.
+export function isSleepTimeHit(entry) {
+  return (entry.totalTime || 0) >= SLEEP_TIME_TARGET;
 }
 
 // In bed on time: onset between 18:00 and 22:45. The lower bound keeps
