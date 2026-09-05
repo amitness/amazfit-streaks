@@ -6,14 +6,15 @@ const store = new LocalStorage();
 const KEY = "scoresLog";
 const CUTOFF_KEY = "wakeCutoff";
 const BED_CUTOFF_KEY = "bedCutoff";
+const SLEEP_TARGET_KEY = "sleepTarget";
 const MAX_DAYS = 7; // UI window
 const STORED_DAYS = 30; //retained history (backfill + sparse days)
 
 export const DEFAULT_CUTOFF = 390; // 06:30 in minutes from 0:00
 export const DEFAULT_BED_CUTOFF = 1380; // 23:00 in minutes from 0:00
+export const DEFAULT_SLEEP_TARGET = 450; // 7h30 in minutes
 export const GYM_MIN_SECONDS = 600; // 10 min
 export const PAI_TARGET = 100; // rolling 7-day PAI guidance
-export const SLEEP_TIME_TARGET = 450; // 7h30 in minutes
 export const STEPS_FALLBACK = 8000;
 export const STAND_FALLBACK = 12; // hours
 export const BED_START = 1080; // 18:00, guards post-midnight starts
@@ -37,6 +38,20 @@ export function getBedCutoff() {
 export function setBedCutoff(minutes) {
   if (Number.isFinite(minutes) && minutes >= 0 && minutes < 1440) {
     store.setItem(BED_CUTOFF_KEY, String(minutes));
+  }
+}
+
+export function getSleepTarget() {
+  const v = parseInt(
+    store.getItem(SLEEP_TARGET_KEY, String(DEFAULT_SLEEP_TARGET)),
+    10
+  );
+  return Number.isFinite(v) && v >= 0 && v < 1440 ? v : DEFAULT_SLEEP_TARGET;
+}
+
+export function setSleepTarget(minutes) {
+  if (Number.isFinite(minutes) && minutes >= 0 && minutes < 1440) {
+    store.setItem(SLEEP_TARGET_KEY, String(minutes));
   }
 }
 
@@ -172,9 +187,9 @@ export function isSleepHit(entry, cutoff) {
   return entry.wake > 0 && entry.wake <= cutoff;
 }
 
-// Total sleep at/above the 7h30 target.
-export function isSleepTimeHit(entry) {
-  return (entry.totalTime || 0) >= SLEEP_TIME_TARGET;
+// Total sleep at/above the configured target (minutes).
+export function isSleepTimeHit(entry, target) {
+  return (entry.totalTime || 0) >= target;
 }
 
 // In bed on time: onset between 18:00 and the configured cutoff. The

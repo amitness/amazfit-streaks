@@ -8,6 +8,8 @@ import {
   setCutoff,
   getBedCutoff,
   setBedCutoff,
+  getSleepTarget,
+  setSleepTarget,
 } from "../../../utils/scores";
 
 const MIN_STEP = 5;
@@ -26,10 +28,13 @@ Page(
     state: {
       wake: getCutoff(),
       bed: getBedCutoff(),
+      sleep: getSleepTarget(),
       wakeHour: null,
       wakeMin: null,
       bedHour: null,
       bedMin: null,
+      sleepHour: null,
+      sleepMin: null,
     },
     build() {
       onGesture({
@@ -68,7 +73,7 @@ Page(
           text_style: hmUI.text_style.NONE,
           text,
         });
-      header("WAKE", labelX, labelW);
+      header("TYPE", labelX, labelW);
       header("HOUR", hourX, clusterW);
       header("MIN", minX, clusterW);
 
@@ -148,10 +153,20 @@ Page(
         () => this.adjust("bed", "m", -MIN_STEP),
         () => this.adjust("bed", "m", MIN_STEP)
       );
+      const sleep = row(
+        "SLEEP",
+        px(308),
+        () => this.adjust("sleep", "h", -1),
+        () => this.adjust("sleep", "h", 1),
+        () => this.adjust("sleep", "m", -MIN_STEP),
+        () => this.adjust("sleep", "m", MIN_STEP)
+      );
       this.state.wakeHour = wake.hour;
       this.state.wakeMin = wake.min;
       this.state.bedHour = bed.hour;
       this.state.bedMin = bed.min;
+      this.state.sleepHour = sleep.hour;
+      this.state.sleepMin = sleep.min;
 
       hmUI.createWidget(hmUI.widget.TEXT, {
         x: px(30),
@@ -175,6 +190,8 @@ Page(
       setText(this.state.wakeMin, this.state.wake % 60);
       setText(this.state.bedHour, Math.floor(this.state.bed / 60));
       setText(this.state.bedMin, this.state.bed % 60);
+      setText(this.state.sleepHour, Math.floor(this.state.sleep / 60));
+      setText(this.state.sleepMin, this.state.sleep % 60);
     },
     adjust(kind, unit, d) {
       const c = this.state[kind];
@@ -190,11 +207,13 @@ Page(
     commit() {
       setCutoff(this.state.wake);
       setBedCutoff(this.state.bed);
+      setSleepTarget(this.state.sleep);
       this.render();
       this.request({
         method: "SET_CUTOFF",
         cutoff: this.state.wake,
         bedCutoff: this.state.bed,
+        sleepTarget: this.state.sleep,
       }).catch(() => {});
     },
     onDestroy() {

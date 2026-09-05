@@ -12,6 +12,7 @@ import {
 import {
   getCutoff,
   getBedCutoff,
+  getSleepTarget,
   isSleepHit,
   isSleepTimeHit,
   isBedHit,
@@ -63,6 +64,7 @@ export function drawTrendCard(compact) {
   };
   const cutoff = getCutoff();
   const bedCutoff = getBedCutoff();
+  const sleepTarget = getSleepTarget();
 
   let width = 466;
   try {
@@ -79,7 +81,7 @@ export function drawTrendCard(compact) {
   });
   const sleepTimeStreak = signedStreak({
     today,
-    isHit: (e) => isSleepTimeHit(e),
+    isHit: (e) => isSleepTimeHit(e, sleepTarget),
     hasData: (e) => (e.totalTime || 0) > 0,
   });
   const bedStreak = signedStreak({
@@ -107,7 +109,7 @@ export function drawTrendCard(compact) {
   });
   const sleepTimeAvg = weekAvg({
     today,
-    isHit: (e) => isSleepTimeHit(e),
+    isHit: (e) => isSleepTimeHit(e, sleepTarget),
     hasData: (e) => (e.totalTime || 0) > 0,
   });
   const gymAvg = weekAvg({

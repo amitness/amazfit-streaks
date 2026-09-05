@@ -32,6 +32,8 @@ import {
   setCutoff,
   getBedCutoff,
   setBedCutoff,
+  getSleepTarget,
+  setSleepTarget,
 } from "../../../utils/scores";
 
 Page(
@@ -68,9 +70,10 @@ Page(
         move,
       });
       this.request({ method: "GET_CUTOFF" })
-        .then(({ cutoff, bedCutoff }) => {
+        .then(({ cutoff, bedCutoff, sleepTarget }) => {
           if (typeof cutoff === "number") setCutoff(cutoff);
           if (typeof bedCutoff === "number") setBedCutoff(bedCutoff);
+          if (typeof sleepTarget === "number") setSleepTarget(sleepTarget);
           this.redraw();
         })
         .catch(() => {});
@@ -113,6 +116,10 @@ Page(
         setBedCutoff(req.bedCutoff);
         this.redraw();
       }
+      if (req && typeof req.sleepTarget === "number") {
+        setSleepTarget(req.sleepTarget);
+        this.redraw();
+      }
     },
     onDestroy() {
       offGesture();
@@ -120,6 +127,7 @@ Page(
     redraw() {
       const cutoff = getCutoff();
       const bedCutoff = getBedCutoff();
+      const sleepTarget = getSleepTarget();
       const time = new Time();
       const today = {
         y: time.getFullYear(),
@@ -145,7 +153,7 @@ Page(
       });
       const sleepTimeStreak = signedStreak({
         today,
-        isHit: (e) => isSleepTimeHit(e),
+        isHit: (e) => isSleepTimeHit(e, sleepTarget),
         hasData: (e) => (e.totalTime || 0) > 0,
       });
       const bedStreak = signedStreak({
@@ -175,7 +183,7 @@ Page(
       });
       const sleepTimeAvg = weekAvg({
         today,
-        isHit: (e) => isSleepTimeHit(e),
+        isHit: (e) => isSleepTimeHit(e, sleepTarget),
         hasData: (e) => (e.totalTime || 0) > 0,
       });
       const gymAvg = weekAvg({

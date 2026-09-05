@@ -10,6 +10,7 @@ function getCutoffs() {
   return {
     cutoff: readCutoff("wakeCutoff", 390),
     bedCutoff: readCutoff("bedCutoff", 1380),
+    sleepTarget: readCutoff("sleepTarget", 450),
   };
 }
 
@@ -31,6 +32,12 @@ AppSideService(
           const v = parseInt(req.bedCutoff, 10);
           if (Number.isFinite(v) && v >= 0 && v < 1440) {
             settingsLib.setItem("bedCutoff", String(v));
+          }
+        }
+        if (typeof req.sleepTarget === "number") {
+          const v = parseInt(req.sleepTarget, 10);
+          if (Number.isFinite(v) && v >= 0 && v < 1440) {
+            settingsLib.setItem("sleepTarget", String(v));
           }
         }
         res(null, { ok: true });

@@ -7,6 +7,8 @@ AppSettingsPage({
     minute: 30,
     bedHour: 23,
     bedMinute: 0,
+    sleepHour: 7,
+    sleepMinute: 30,
   },
   loadState(props) {
     this.state.props = props;
@@ -18,6 +20,10 @@ AppSettingsPage({
       parseInt(props.settingsStorage.getItem("bedCutoff", "1380"), 10) || 1380;
     this.state.bedHour = Math.min(23, Math.max(0, Math.floor(bed / 60)));
     this.state.bedMinute = Math.min(59, Math.max(0, bed % 60));
+    const sleep =
+      parseInt(props.settingsStorage.getItem("sleepTarget", "450"), 10) || 450;
+    this.state.sleepHour = Math.min(23, Math.max(0, Math.floor(sleep / 60)));
+    this.state.sleepMinute = Math.min(59, Math.max(0, sleep % 60));
   },
   persist() {
     this.state.props.settingsStorage.setItem(
@@ -27,6 +33,10 @@ AppSettingsPage({
     this.state.props.settingsStorage.setItem(
       "bedCutoff",
       String(this.state.bedHour * 60 + this.state.bedMinute)
+    );
+    this.state.props.settingsStorage.setItem(
+      "sleepTarget",
+      String(this.state.sleepHour * 60 + this.state.sleepMinute)
     );
   },
   setHour(val) {
@@ -54,6 +64,20 @@ AppSettingsPage({
     const m = parseInt(val, 10);
     if (Number.isFinite(m) && m >= 0 && m <= 59) {
       this.state.bedMinute = m;
+      this.persist();
+    }
+  },
+  setSleepHour(val) {
+    const h = parseInt(val, 10);
+    if (Number.isFinite(h) && h >= 0 && h <= 23) {
+      this.state.sleepHour = h;
+      this.persist();
+    }
+  },
+  setSleepMinute(val) {
+    const m = parseInt(val, 10);
+    if (Number.isFinite(m) && m >= 0 && m <= 59) {
+      this.state.sleepMinute = m;
       this.persist();
     }
   },
@@ -127,6 +151,40 @@ AppSettingsPage({
             value: String(this.state.bedMinute),
             onChange: (val) => {
               this.setBedMinute(val);
+            },
+          })
+        ),
+        Section(
+          {},
+          Text({
+            style: { fontSize: "16px", bold: true },
+            text: "Sleep-time target",
+          })
+        ),
+        Section(
+          {},
+          Text({
+            style: { fontSize: "12px", color: "#666" },
+            text: "Score counts days you slept at least this long.",
+          })
+        ),
+        Section(
+          {},
+          TextInput({
+            label: "Sleep Hours (0-23)",
+            value: String(this.state.sleepHour),
+            onChange: (val) => {
+              this.setSleepHour(val);
+            },
+          })
+        ),
+        Section(
+          {},
+          TextInput({
+            label: "Sleep Minutes (0-59)",
+            value: String(this.state.sleepMinute),
+            onChange: (val) => {
+              this.setSleepMinute(val);
             },
           })
         ),
