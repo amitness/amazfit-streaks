@@ -1,9 +1,16 @@
 import { BaseSideService } from "@zeppos/zml/base-side";
 import { settingsLib } from "@zeppos/zml/base-side";
 
-function getCutoff() {
-  const v = parseInt(settingsLib.getItem("wakeCutoff", "390"), 10);
-  return Number.isFinite(v) && v >= 0 && v < 1440 ? v : 390;
+function readCutoff(key, def) {
+  const v = parseInt(settingsLib.getItem(key, String(def)), 10);
+  return Number.isFinite(v) && v >= 0 && v < 1440 ? v : def;
+}
+
+function getCutoffs() {
+  return {
+    cutoff: readCutoff("wakeCutoff", 390),
+    bedCutoff: readCutoff("bedCutoff", 1380),
+  };
 }
 
 AppSideService(
@@ -11,11 +18,26 @@ AppSideService(
     onInit() {},
     onRequest(req, res) {
       if (req.method === "GET_CUTOFF") {
-        res(null, { cutoff: getCutoff() });
+        res(null, getCutoffs());
+      }
+      if (req.method === "SET_CUTOFF") {
+        if (typeof req.cutoff === "number") {
+          const v = parseInt(req.cutoff, 10);
+          if (Number.isFinite(v) && v >= 0 && v < 1440) {
+            settingsLib.setItem("wakeCutoff", String(v));
+          }
+        }
+        if (typeof req.bedCutoff === "number") {
+          const v = parseInt(req.bedCutoff, 10);
+          if (Number.isFinite(v) && v >= 0 && v < 1440) {
+            settingsLib.setItem("bedCutoff", String(v));
+          }
+        }
+        res(null, { ok: true });
       }
     },
     onSettingsChange() {
-      this.call({ cutoff: getCutoff() });
+      this.call(getCutoffs());
     },
     onRun() {},
     onDestroy() {},

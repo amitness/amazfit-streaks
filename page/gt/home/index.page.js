@@ -1,4 +1,6 @@
 import * as hmUI from "@zos/ui";
+import { onGesture, offGesture, GESTURE_UP } from "@zos/interaction";
+import { push } from "@zos/router";
 import { Sleep, Time, Workout, Pai, Step, Stand } from "@zos/sensor";
 import { BasePage } from "@zeppos/zml/base-page";
 import {
@@ -28,6 +30,8 @@ import {
   STAND_FALLBACK,
   getCutoff,
   setCutoff,
+  getBedCutoff,
+  setBedCutoff,
 } from "../../../utils/scores";
 
 Page(
@@ -64,27 +68,58 @@ Page(
         move,
       });
       this.request({ method: "GET_CUTOFF" })
-        .then(({ cutoff }) => {
-          setCutoff(cutoff);
+        .then(({ cutoff, bedCutoff }) => {
+          if (typeof cutoff === "number") setCutoff(cutoff);
+          if (typeof bedCutoff === "number") setBedCutoff(bedCutoff);
           this.redraw();
         })
         .catch(() => {});
     },
     build() {
       hmUI.createWidget(hmUI.widget.TEXT, TITLE);
+      hmUI.createWidget(hmUI.widget.BUTTON, {
+        x: DEVICE_WIDTH - px(88),
+        y: px(16),
+        w: px(56),
+        h: px(34),
+        radius: px(10),
+        normal_color: 0x222222,
+        press_color: 0x444444,
+        text: "SET",
+        color: 0xffffff,
+        text_size: px(16),
+        click_func: () => {
+          push({ url: "page/gt/settings/index.page" });
+        },
+      });
       this.state.drawn = [];
       this.redraw();
+      onGesture({
+        callback: (e) => {
+          if (e === GESTURE_UP) {
+            push({ url: "page/gt/settings/index.page" });
+            return true;
+          }
+          return false;
+        },
+      });
     },
     onCall(req) {
       if (req && typeof req.cutoff === "number") {
         setCutoff(req.cutoff);
         this.redraw();
       }
+      if (req && typeof req.bedCutoff === "number") {
+        setBedCutoff(req.bedCutoff);
+        this.redraw();
+      }
     },
     onDestroy() {
+      offGesture();
     },
     redraw() {
       const cutoff = getCutoff();
+      const bedCutoff = getBedCutoff();
       const time = new Time();
       const today = {
         y: time.getFullYear(),
@@ -115,7 +150,7 @@ Page(
       });
       const bedStreak = signedStreak({
         today,
-        isHit: (e) => isBedHit(e),
+        isHit: (e) => isBedHit(e, bedCutoff),
         hasData: (e) => (e.onset || 0) > 0,
       });
       const gymStreak = signedStreak({
@@ -130,7 +165,7 @@ Page(
         avg > 0 ? COLORS.active : avg < 0 ? COLORS.bad : 0x999999;
       const bedAvg = weekAvg({
         today,
-        isHit: (e) => isBedHit(e),
+        isHit: (e) => isBedHit(e, bedCutoff),
         hasData: (e) => (e.onset || 0) > 0,
       });
       const sleepAvg = weekAvg({

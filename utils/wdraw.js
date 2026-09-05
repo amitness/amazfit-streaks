@@ -11,6 +11,7 @@ import {
 } from "./rowgeom.js";
 import {
   getCutoff,
+  getBedCutoff,
   isSleepHit,
   isSleepTimeHit,
   isBedHit,
@@ -61,6 +62,7 @@ export function drawTrendCard(compact) {
     d: now.getDate(),
   };
   const cutoff = getCutoff();
+  const bedCutoff = getBedCutoff();
 
   let width = 466;
   try {
@@ -82,7 +84,7 @@ export function drawTrendCard(compact) {
   });
   const bedStreak = signedStreak({
     today,
-    isHit: (e) => isBedHit(e),
+    isHit: (e) => isBedHit(e, bedCutoff),
     hasData: (e) => (e.onset || 0) > 0,
   });
   const gymStreak = signedStreak({
@@ -95,7 +97,7 @@ export function drawTrendCard(compact) {
   const avgColor = (avg) => (avg > 0 ? ACTIVE : avg < 0 ? BAD : 0x999999);
   const bedAvg = weekAvg({
     today,
-    isHit: (e) => isBedHit(e),
+    isHit: (e) => isBedHit(e, bedCutoff),
     hasData: (e) => (e.onset || 0) > 0,
   });
   const sleepAvg = weekAvg({
