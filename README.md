@@ -3,13 +3,17 @@
 A Zepp OS application for daily health metric trends on Amazfit Active 2.
 
 
-![](screenshots/app_on_watch.jpeg)
+<p align="center">
+  <img src="screenshots/app_on_watch.jpeg" alt="Amazfit Active 2 showing the app on the watch" width="50%">
+</p>
 
 ## How It Works
 
 The main screen shows six habits, one per row. Each row has an emoji for the habit, a number, and an arrow.
 
-![Trends screenshot](screenshots/app_page.png)
+<p align="center">
+  <img src="screenshots/app_page.png" alt="Trends screenshot" width="50%">
+</p>
 
 
 | Row | Habit | Counts when |
@@ -42,7 +46,9 @@ The arrow uses a longer window than the streak, so they can disagree. `ðŸ’¤ +1 â
 
 Swipe up on the main screen to open the Cutoffs page. Swipe down to go back.
 
-![Settings screenshot](screenshots/settings.png)
+<p align="center">
+  <img src="screenshots/settings.png" alt="Settings screenshot" width="50%">
+</p>
 
 The page sets the three deadlines the streaks are judged against. Every tap saves right away and the main screen redraws.
 
