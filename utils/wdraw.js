@@ -27,6 +27,14 @@ const ACTIVE = 0x34e073;
 const DEAD = 0x777777;
 const BAD = 0xfc6950;
 
+// Track created widgets so a redraw (widget onResume) clears the old
+// frame before drawing fresh, avoiding stacked widgets.
+let created = [];
+function track(w) {
+  created.push(w);
+  return w;
+}
+
 function cardSize(fallbackW) {
   try {
     const s = hmUI.getAppWidgetSize();
@@ -38,6 +46,14 @@ function cardSize(fallbackW) {
 }
 
 export function drawTrendCard(compact) {
+  created.forEach((w) => {
+    try {
+      hmUI.deleteWidget(w);
+    } catch (e) {
+      // already gone
+    }
+  });
+  created = [];
   const now = new Date();
   const today = {
     y: now.getFullYear(),
@@ -186,7 +202,7 @@ export function drawTrendCard(compact) {
     const y0 = 12;
     rows.forEach((r, ri) => {
       const y = y0 + ri * rowStep;
-      hmUI.createWidget(hmUI.widget.TEXT, {
+      track(hmUI.createWidget(hmUI.widget.TEXT, {
         x: x0,
         y,
         w: emojiW,
@@ -197,8 +213,8 @@ export function drawTrendCard(compact) {
         align_v: hmUI.align.CENTER_V,
         text_style: hmUI.text_style.NONE,
         text: r.emoji,
-      });
-      hmUI.createWidget(hmUI.widget.TEXT, {
+      }));
+      track(hmUI.createWidget(hmUI.widget.TEXT, {
         x: x0 + emojiW + gap,
         y,
         w: numW,
@@ -216,9 +232,9 @@ export function drawTrendCard(compact) {
         align_v: hmUI.align.CENTER_V,
         text_style: hmUI.text_style.NONE,
         text: r.main,
-      });
+      }));
       if (r.extra) {
-        hmUI.createWidget(hmUI.widget.TEXT, {
+        track(hmUI.createWidget(hmUI.widget.TEXT, {
           x: x0 + emojiW + gap + numW + gap,
           y,
           w: trendW,
@@ -229,20 +245,20 @@ export function drawTrendCard(compact) {
           align_v: hmUI.align.CENTER_V,
           text_style: hmUI.text_style.NONE,
           text: r.extra,
-        });
+        }));
       }
     });
     return;
   }
 
   // Widget path: exact same geometry as the app page (single source).
-  hmUI.createWidget(hmUI.widget.TEXT, TITLE);
+  track(hmUI.createWidget(hmUI.widget.TEXT, TITLE));
 
   rows.forEach((r, ri) => {
     const rowW = ROW.emojiW + ROW.gap + ROW.numW + ROW.gap + ROW.trendW;
     const x0 = Math.round((DEVICE_WIDTH - rowW) / 2);
     const y = rowY(ri);
-    hmUI.createWidget(hmUI.widget.TEXT, {
+    track(hmUI.createWidget(hmUI.widget.TEXT, {
       x: x0,
       y,
       w: ROW.emojiW,
@@ -253,8 +269,8 @@ export function drawTrendCard(compact) {
       align_v: hmUI.align.CENTER_V,
       text_style: hmUI.text_style.NONE,
       text: r.emoji,
-    });
-    hmUI.createWidget(hmUI.widget.TEXT, {
+    }));
+    track(hmUI.createWidget(hmUI.widget.TEXT, {
       x: x0 + ROW.emojiW + ROW.gap,
       y,
       w: ROW.numW,
@@ -272,9 +288,9 @@ export function drawTrendCard(compact) {
       align_v: hmUI.align.CENTER_V,
       text_style: hmUI.text_style.NONE,
       text: r.main,
-    });
+    }));
     if (r.extra) {
-      hmUI.createWidget(hmUI.widget.TEXT, {
+      track(hmUI.createWidget(hmUI.widget.TEXT, {
         x: x0 + ROW.emojiW + ROW.gap + ROW.numW + ROW.gap,
         y,
         w: ROW.trendW,
@@ -285,7 +301,7 @@ export function drawTrendCard(compact) {
         align_v: hmUI.align.CENTER_V,
         text_style: hmUI.text_style.NONE,
         text: r.extra,
-      });
+      }));
     }
   });
 }

@@ -4,4 +4,7 @@ SecondaryWidget({
   build() {
     drawTrendCard(false);
   },
+  onResume() {
+    drawTrendCard(false);
+  },
 });

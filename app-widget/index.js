@@ -4,4 +4,7 @@ AppWidget({
   build() {
     drawTrendCard(true);
   },
+  onResume() {
+    drawTrendCard(true);
+  },
 });
