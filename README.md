@@ -1,4 +1,4 @@
-# amazfit-trends
+# amazfit-streaks
 
 A Zepp OS application for daily health metric trends on Amazfit Active 2.
 
