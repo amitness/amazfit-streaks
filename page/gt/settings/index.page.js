@@ -10,7 +10,7 @@ import {
   setBedCutoff,
   getSleepTarget,
   setSleepTarget,
-} from "../../../utils/scores";
+} from "../../../utils/diary";
 
 const MIN_STEP = 5;
 const cell = px(56);

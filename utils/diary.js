@@ -7,58 +7,49 @@ const KEY = "scoresLog";
 const CUTOFF_KEY = "wakeCutoff";
 const BED_CUTOFF_KEY = "bedCutoff";
 const SLEEP_TARGET_KEY = "sleepTarget";
-const MAX_DAYS = 7; // UI window
 const STORED_DAYS = 30; //retained history (backfill + sparse days)
 
 export const DEFAULT_CUTOFF = 390; // 06:30 in minutes from 0:00
 export const DEFAULT_BED_CUTOFF = 1380; // 23:00 in minutes from 0:00
 export const DEFAULT_SLEEP_TARGET = 450; // 7h30 in minutes
 export const GYM_MIN_SECONDS = 600; // 10 min
-export const PAI_TARGET = 100; // rolling 7-day PAI guidance
 export const STEPS_FALLBACK = 8000;
 export const STAND_FALLBACK = 12; // hours
 export const BED_START = 1080; // 18:00, guards post-midnight starts
 
+function readCutoff(key, def) {
+  const v = parseInt(store.getItem(key, String(def)), 10);
+  return Number.isFinite(v) && v >= 0 && v < 1440 ? v : def;
+}
+
+function writeCutoff(key, minutes) {
+  if (Number.isFinite(minutes) && minutes >= 0 && minutes < 1440) {
+    store.setItem(key, String(minutes));
+  }
+}
+
 export function getCutoff() {
-  const v = parseInt(store.getItem(CUTOFF_KEY, String(DEFAULT_CUTOFF)), 10);
-  return Number.isFinite(v) && v >= 0 && v < 1440 ? v : DEFAULT_CUTOFF;
+  return readCutoff(CUTOFF_KEY, DEFAULT_CUTOFF);
 }
 
 export function setCutoff(minutes) {
-  if (Number.isFinite(minutes) && minutes >= 0 && minutes < 1440) {
-    store.setItem(CUTOFF_KEY, String(minutes));
-  }
+  writeCutoff(CUTOFF_KEY, minutes);
 }
 
 export function getBedCutoff() {
-  const v = parseInt(store.getItem(BED_CUTOFF_KEY, String(DEFAULT_BED_CUTOFF)), 10);
-  return Number.isFinite(v) && v >= 0 && v < 1440 ? v : DEFAULT_BED_CUTOFF;
+  return readCutoff(BED_CUTOFF_KEY, DEFAULT_BED_CUTOFF);
 }
 
 export function setBedCutoff(minutes) {
-  if (Number.isFinite(minutes) && minutes >= 0 && minutes < 1440) {
-    store.setItem(BED_CUTOFF_KEY, String(minutes));
-  }
+  writeCutoff(BED_CUTOFF_KEY, minutes);
 }
 
 export function getSleepTarget() {
-  const v = parseInt(
-    store.getItem(SLEEP_TARGET_KEY, String(DEFAULT_SLEEP_TARGET)),
-    10
-  );
-  return Number.isFinite(v) && v >= 0 && v < 1440 ? v : DEFAULT_SLEEP_TARGET;
+  return readCutoff(SLEEP_TARGET_KEY, DEFAULT_SLEEP_TARGET);
 }
 
 export function setSleepTarget(minutes) {
-  if (Number.isFinite(minutes) && minutes >= 0 && minutes < 1440) {
-    store.setItem(SLEEP_TARGET_KEY, String(minutes));
-  }
-}
-
-export function formatCutoff(minutes) {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h + ":" + (m < 10 ? "0" + m : m);
+  writeCutoff(SLEEP_TARGET_KEY, minutes);
 }
 
 function loadLog() {
@@ -117,7 +108,7 @@ export function backfillGym(history, nowMs) {
     const start = toMs(h.startTime || 0);
     if (!(start > 0) || start > nowMs) return;
     const t = new Date(start);
-    const key = t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate();
+    const key = dateKey(t);
     const existing = log.find((e) => e.d === key);
     if (existing) {
       if (existing.gym !== true) {
@@ -132,55 +123,38 @@ export function backfillGym(history, nowMs) {
   if (changed) saveLog(log);
 }
 
-export function sleepScore(cutoff) {
-  return loadLog()
-    .slice(-MAX_DAYS)
-    .filter((e) => e.wake > 0 && e.wake <= cutoff).length;
+// "Y-M-D" key for a JS Date (its getMonth() is 0-indexed).
+function dateKey(t) {
+  return t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate();
 }
 
-export function gymScore() {
-  return loadLog()
-    .slice(-MAX_DAYS)
-    .filter((e) => e.gym === true).length;
-}
-
-// Fixed last-N-calendar-days window (oldest first). Days without a
-// log entry come back as empty shells.
-export function getLastDays(time, n) {
-  const log = loadLog();
-  const days = [];
-  const base = new Date(
-    time.getFullYear(),
-    time.getMonth() - 1,
-    time.getDate()
-  ).getTime();
-  for (let i = n - 1; i >= 0; i -= 1) {
-    const t = new Date(base - i * 86400000);
-    const key = t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate();
-    const found = log.find((e) => e.d === key);
-    days.push(found ? { ...found } : { d: key, wake: 0, gym: false });
-  }
-  return days;
-}
-
-export function getLast7Days(time) {
-  return getLastDays(time, 7);
-}
-
+// "Y-M-D" key for the Zepp Time sensor (its getMonth() is 1-indexed).
 export function todayKey(time) {
   return time.getFullYear() + "-" + time.getMonth() + "-" + time.getDate();
 }
 
-// Today's diary entry, if the app has logged anything today.
-export function todayEntry(key) {
-  return loadLog().find((e) => e.d === key) || null;
+// {y, m, d} with 1-indexed m (from a JS Date) — the shape
+// signedStreak/weekAvg/keyAt expect.
+export function todayObject(t) {
+  return {
+    y: t.getFullYear(),
+    m: t.getMonth() + 1,
+    d: t.getDate(),
+  };
 }
 
-const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
+function byDateMap(log) {
+  const byDate = {};
+  log.forEach((e) => {
+    byDate[e.d] = e;
+  });
+  return byDate;
+}
 
-export function weekdayOf(dateKey) {
-  const parts = String(dateKey).split("-").map(Number);
-  return WEEKDAYS[new Date(parts[0], parts[1] - 1, parts[2]).getDay()];
+// Key `offset` calendar days before today (offset 0 = today).
+function keyAt(today, offset) {
+  const t = new Date(today.y, today.m - 1, today.d - offset);
+  return dateKey(t);
 }
 
 export function isSleepHit(entry, cutoff) {
@@ -204,24 +178,16 @@ export function isBedHit(entry, cutoff) {
 // yesterday instead of resetting. Missing (never-logged) days stop
 // the run. Returns 0 when there is nothing to judge yet.
 export function signedStreak({ today, isHit, hasData }) {
-  const log = loadLog();
-  const byDate = {};
-  log.forEach((e) => {
-    byDate[e.d] = e;
-  });
-  const keyAt = (offset) => {
-    const t = new Date(today.y, today.m - 1, today.d - offset);
-    return t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate();
-  };
-  const shell = (offset) => ({ d: keyAt(offset) });
-  const t0 = byDate[keyAt(0)];
+  const byDate = byDateMap(loadLog());
+  const shell = (offset) => ({ d: keyAt(today, offset) });
+  const t0 = byDate[keyAt(today, 0)];
   const start = t0 && hasData(t0) ? 0 : 1;
-  const anchor = byDate[keyAt(start)] || shell(start);
+  const anchor = byDate[keyAt(today, start)] || shell(start);
   if (!hasData(anchor)) return 0;
   if (isHit(anchor)) {
     let n = 0;
     for (let off = start; off < 366; off += 1) {
-      const e = byDate[keyAt(off)] || shell(off);
+      const e = byDate[keyAt(today, off)] || shell(off);
       if (!hasData(e) || !isHit(e)) break;
       n += 1;
     }
@@ -229,103 +195,26 @@ export function signedStreak({ today, isHit, hasData }) {
   }
   let n = 0;
   for (let off = start; off < 366; off += 1) {
-    const e = byDate[keyAt(off)] || shell(off);
+    const e = byDate[keyAt(today, off)] || shell(off);
     if (!hasData(e) || isHit(e)) break;
     n -= 1;
   }
   return n;
 }
 
-// Consecutive-hit streak. Days the app was never opened break the streak
-// (open daily). If today has no data yet it counts as pending: the streak
-// anchors on yesterday instead of resetting to zero.
-export function streakOf({ today, isHit, hasData }) {
-  const s = signedStreak({ today, isHit, hasData });
-  return s > 0 ? s : 0;
-}
-
 // 7-day average of +1 (hit) / -1 (miss). Missing past days count as
 // misses (open daily); today with no data yet is neutral so the average
 // never dips intraday. Range -1..+1.
 export function weekAvg({ today, isHit, hasData }) {
-  const log = loadLog();
-  const byDate = {};
-  log.forEach((e) => {
-    byDate[e.d] = e;
-  });
-  const keyAt = (offset) => {
-    const t = new Date(today.y, today.m - 1, today.d - offset);
-    return t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate();
-  };
+  const byDate = byDateMap(loadLog());
   let sum = 0;
   for (let off = 0; off < 7; off += 1) {
-    const e = byDate[keyAt(off)] || { d: keyAt(off) };
+    const e = byDate[keyAt(today, off)] || { d: keyAt(today, off) };
     if (isHit(e)) sum += 1;
     else if (off === 0 && !hasData(e)) sum += 0;
     else sum -= 1;
   }
   return sum / 7;
-}
-
-function dateOf(key) {
-  const p = String(key).split("-").map(Number);
-  return new Date(p[0], p[1] - 1, p[2]).getTime();
-}
-
-export function paiSlope() {
-  const pts = loadLog()
-    .filter((e) => (e.pai || 0) > 0)
-    .slice(-7)
-    .sort((a, b) => dateOf(a.d) - dateOf(b.d));
-  const n = pts.length;
-  if (n < 3) return 0;
-  let sx = 0;
-  let sy = 0;
-  let sxy = 0;
-  let sx2 = 0;
-  for (let i = 0; i < n; i += 1) {
-    sx += i;
-    sy += pts[i].pai;
-    sxy += i * pts[i].pai;
-    sx2 += i * i;
-  }
-  const den = n * sx2 - sx * sx;
-  return den === 0 ? 0 : (n * sxy - sx * sy) / den;
-}
-
-// Sparkline data for POLYLINE widgets. Sleep/gym: +1/-1 per day over the
-// last n calendar days (missing past days count as misses, pending today
-// is neutral). PAI: logged rolling totals (needs >= 3 points).
-// Returns {values (oldest -> newest), up: last - first}.
-export function sparkHits({ today, isHit, n }) {
-  const days = n || 10;
-  const log = loadLog();
-  const byDate = {};
-  log.forEach((e) => {
-    byDate[e.d] = e;
-  });
-  const keyAt = (offset) => {
-    const t = new Date(today.y, today.m - 1, today.d - offset);
-    return t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate();
-  };
-  const values = [];
-  for (let off = days - 1; off >= 0; off -= 1) {
-    const e = byDate[keyAt(off)];
-    if (e && isHit(e)) values.push(1);
-    else if (off === 0) values.push(0);
-    else values.push(-1);
-  }
-  return { values, up: values[values.length - 1] - values[0] };
-}
-
-export function sparkPai() {
-  const pts = loadLog()
-    .filter((e) => (e.pai || 0) > 0)
-    .slice(-10)
-    .sort((a, b) => dateOf(a.d) - dateOf(b.d))
-    .map((e) => e.pai);
-  if (pts.length < 3) return { values: [], up: 0 };
-  return { values: pts, up: pts[pts.length - 1] - pts[0] };
 }
 
 // Move %: mean of steps% and stand% vs goals, each capped at 100.
@@ -359,29 +248,20 @@ export function moveStreak(vals, mean) {
 
 // Last-7-days move values (oldest first, null when missing) + a mean
 // baseline over up to 30 stored days (falls back to 50 when no data).
-export function moveWeek(time) {
-  const log = loadLog();
-  const byDate = {};
-  log.forEach((e) => {
-    byDate[e.d] = e;
-  });
-  const base = new Date(
-    time.getFullYear(),
-    time.getMonth() - 1,
-    time.getDate()
-  ).getTime();
+// today: {y, m, d} with 1-indexed m.
+export function moveWeek(today) {
+  const byDate = byDateMap(loadLog());
+  const base = new Date(today.y, today.m - 1, today.d).getTime();
   const vals = [];
   for (let i = 6; i >= 0; i -= 1) {
     const t = new Date(base - i * 86400000);
-    const e =
-      byDate[t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate()];
+    const e = byDate[dateKey(t)];
     vals.push(e && typeof e.move === "number" ? e.move : null);
   }
   const present30 = [];
   for (let i = 0; i < STORED_DAYS; i += 1) {
     const t = new Date(base - i * 86400000);
-    const e =
-      byDate[t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate()];
+    const e = byDate[dateKey(t)];
     if (e && typeof e.move === "number") present30.push(e.move);
   }
   return {
@@ -420,16 +300,11 @@ export function paiMedDiff(vals) {
 }
 
 // Rest day: Saturdays always count.
-export function isSaturday(dateKey) {
+function isSaturday(dateKey) {
   const parts = String(dateKey).split("-").map(Number);
   return new Date(parts[0], parts[1] - 1, parts[2]).getDay() === 6;
 }
 
 export function isGymHit(entry) {
   return entry.gym === true || isSaturday(entry.d);
-}
-
-// Rolling 7-day PAI at/above target counts.
-export function isPaiHit(entry) {
-  return (entry.pai || 0) >= PAI_TARGET;
 }

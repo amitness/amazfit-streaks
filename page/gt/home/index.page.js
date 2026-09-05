@@ -6,26 +6,13 @@ import { BasePage } from "@zeppos/zml/base-page";
 import {
   TITLE,
   DEVICE_WIDTH,
-  ROW,
-  COLORS,
-  rowY,
 } from "zosLoader:./index.page.[pf].layout.js";
 import {
   logDay,
   backfillGym,
   trainedToday,
   todayKey,
-  isSleepHit,
-  isSleepTimeHit,
-  isBedHit,
-  isGymHit,
-  signedStreak,
-  weekAvg,
-  paiTrend,
-  paiMedDiff,
   moveDaily,
-  moveStreak,
-  moveWeek,
   STEPS_FALLBACK,
   STAND_FALLBACK,
   getCutoff,
@@ -34,7 +21,8 @@ import {
   setBedCutoff,
   getSleepTarget,
   setSleepTarget,
-} from "../../../utils/scores";
+} from "../../../utils/diary";
+import { buildRows, renderRows } from "../../../utils/rows";
 
 Page(
   BasePage({
@@ -125,9 +113,6 @@ Page(
       offGesture();
     },
     redraw() {
-      const cutoff = getCutoff();
-      const bedCutoff = getBedCutoff();
-      const sleepTarget = getSleepTarget();
       const time = new Time();
       const today = {
         y: time.getFullYear(),
@@ -146,165 +131,11 @@ Page(
         return w;
       };
 
-      const sleepStreak = signedStreak({
+      const rows = buildRows({
         today,
-        isHit: (e) => isSleepHit(e, cutoff),
-        hasData: (e) => e.wake > 0,
+        getPaiWeek: () => new Pai().getLastWeek() || [],
       });
-      const sleepTimeStreak = signedStreak({
-        today,
-        isHit: (e) => isSleepTimeHit(e, sleepTarget),
-        hasData: (e) => (e.totalTime || 0) > 0,
-      });
-      const bedStreak = signedStreak({
-        today,
-        isHit: (e) => isBedHit(e, bedCutoff),
-        hasData: (e) => (e.onset || 0) > 0,
-      });
-      const gymStreak = signedStreak({
-        today,
-        isHit: (e) => isGymHit(e),
-        hasData: (e) => isGymHit(e),
-      });
-
-      const avgArrow = (avg) =>
-        avg > 0 ? "▲" : avg < 0 ? "▼" : "•";
-      const avgColor = (avg) =>
-        avg > 0 ? COLORS.active : avg < 0 ? COLORS.bad : 0x999999;
-      const bedAvg = weekAvg({
-        today,
-        isHit: (e) => isBedHit(e, bedCutoff),
-        hasData: (e) => (e.onset || 0) > 0,
-      });
-      const sleepAvg = weekAvg({
-        today,
-        isHit: (e) => isSleepHit(e, cutoff),
-        hasData: (e) => e.wake > 0,
-      });
-      const sleepTimeAvg = weekAvg({
-        today,
-        isHit: (e) => isSleepTimeHit(e, sleepTarget),
-        hasData: (e) => (e.totalTime || 0) > 0,
-      });
-      const gymAvg = weekAvg({
-        today,
-        isHit: (e) => isGymHit(e),
-        hasData: (e) => isGymHit(e),
-      });
-      // getLastWeek: index 0 = today; reverse to oldest -> newest.
-      // Streak: consecutive tail transitions. Arrow: full-window avg diff.
-      const paiVals = (new Pai().getLastWeek() || []).reverse();
-      const paiStreak = paiTrend(paiVals);
-      const paiAvg = paiMedDiff(paiVals);
-      const paiArrow = paiAvg < 0 ? "▼" : "▲";
-      const paiArrowColor = paiAvg < 0 ? COLORS.bad : COLORS.active;
-
-      const move = moveWeek(time);
-      const moveStreakVal = moveStreak(move.vals, move.mean);
-      const moveArrow = moveStreakVal > 0 ? "▲" : moveStreakVal < 0 ? "▼" : "•";
-      const moveArrowColor =
-        moveStreakVal > 0 ? COLORS.active : moveStreakVal < 0 ? COLORS.bad : 0x999999;
-
-      const fmtStreak = (n) => (n > 0 ? "+" + n : String(n));
-      const rows = [
-        {
-          emoji: "🛏️",
-          main: fmtStreak(bedStreak),
-          extra: avgArrow(bedAvg),
-          extraColor: avgColor(bedAvg),
-          streak: bedStreak,
-        },
-        {
-          emoji: "☀️",
-          main: fmtStreak(sleepStreak),
-          extra: avgArrow(sleepAvg),
-          extraColor: avgColor(sleepAvg),
-          streak: sleepStreak,
-        },
-        {
-          emoji: "💤",
-          main: fmtStreak(sleepTimeStreak),
-          extra: avgArrow(sleepTimeAvg),
-          extraColor: avgColor(sleepTimeAvg),
-          streak: sleepTimeStreak,
-        },
-        {
-          emoji: "🏋️",
-          main: fmtStreak(gymStreak),
-          extra: avgArrow(gymAvg),
-          extraColor: avgColor(gymAvg),
-          streak: gymStreak,
-        },
-        {
-          emoji: "🫀",
-          main: fmtStreak(paiStreak),
-          extra: paiArrow,
-          extraColor: paiArrowColor,
-          streak: paiStreak,
-        },
-        {
-          emoji: "🚶",
-          main: fmtStreak(moveStreakVal),
-          extra: moveArrow,
-          extraColor: moveArrowColor,
-          streak: moveStreakVal,
-        },
-      ];
-
-      rows.forEach((r, ri) => {
-        const rowW = ROW.emojiW + ROW.gap + ROW.numW + ROW.gap + ROW.trendW;
-        const x0 = Math.round((DEVICE_WIDTH - rowW) / 2);
-        const y = rowY(ri);
-        track(
-          hmUI.createWidget(hmUI.widget.TEXT, {
-            x: x0,
-            y,
-            w: ROW.emojiW,
-            h: ROW.lineH,
-            color: 0xffffff,
-            text_size: ROW.emojiSize,
-            align_h: hmUI.align.CENTER_H,
-            align_v: hmUI.align.CENTER_V,
-            text_style: hmUI.text_style.NONE,
-            text: r.emoji,
-          })
-        );
-        track(
-          hmUI.createWidget(hmUI.widget.TEXT, {
-            x: x0 + ROW.emojiW + ROW.gap,
-            y,
-            w: ROW.numW,
-            h: ROW.lineH,
-            color:
-              r.color !== undefined
-                ? r.color
-                : r.streak > 0
-                ? COLORS.active
-                : r.streak < 0
-                ? COLORS.bad
-                : COLORS.dead,
-            text_size: ROW.numSize,
-            align_h: hmUI.align.CENTER_H,
-            align_v: hmUI.align.CENTER_V,
-            text_style: hmUI.text_style.NONE,
-            text: r.main,
-          })
-        );
-        track(
-          hmUI.createWidget(hmUI.widget.TEXT, {
-            x: x0 + ROW.emojiW + ROW.gap + ROW.numW + ROW.gap,
-            y,
-            w: ROW.trendW,
-            h: ROW.lineH,
-            color: r.extraColor,
-            text_size: ROW.trendSize,
-            align_h: hmUI.align.CENTER_H,
-            align_v: hmUI.align.CENTER_V,
-            text_style: hmUI.text_style.NONE,
-            text: r.extra,
-          })
-        );
-      });
+      renderRows(rows, track, { compact: false, width: DEVICE_WIDTH });
     },
   })
 );

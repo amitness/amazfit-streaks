@@ -39,45 +39,10 @@ AppSettingsPage({
       String(this.state.sleepHour * 60 + this.state.sleepMinute)
     );
   },
-  setHour(val) {
-    const h = parseInt(val, 10);
-    if (Number.isFinite(h) && h >= 0 && h <= 23) {
-      this.state.hour = h;
-      this.persist();
-    }
-  },
-  setMinute(val) {
-    const m = parseInt(val, 10);
-    if (Number.isFinite(m) && m >= 0 && m <= 59) {
-      this.state.minute = m;
-      this.persist();
-    }
-  },
-  setBedHour(val) {
-    const h = parseInt(val, 10);
-    if (Number.isFinite(h) && h >= 0 && h <= 23) {
-      this.state.bedHour = h;
-      this.persist();
-    }
-  },
-  setBedMinute(val) {
-    const m = parseInt(val, 10);
-    if (Number.isFinite(m) && m >= 0 && m <= 59) {
-      this.state.bedMinute = m;
-      this.persist();
-    }
-  },
-  setSleepHour(val) {
-    const h = parseInt(val, 10);
-    if (Number.isFinite(h) && h >= 0 && h <= 23) {
-      this.state.sleepHour = h;
-      this.persist();
-    }
-  },
-  setSleepMinute(val) {
-    const m = parseInt(val, 10);
-    if (Number.isFinite(m) && m >= 0 && m <= 59) {
-      this.state.sleepMinute = m;
+  setField(field, val, max) {
+    const v = parseInt(val, 10);
+    if (Number.isFinite(v) && v >= 0 && v <= max) {
+      this.state[field] = v;
       this.persist();
     }
   },
@@ -106,7 +71,7 @@ AppSettingsPage({
             label: "Hour (0-23)",
             value: String(this.state.hour),
             onChange: (val) => {
-              this.setHour(val);
+              this.setField("hour", val, 23);
             },
           })
         ),
@@ -116,7 +81,7 @@ AppSettingsPage({
             label: "Minute (0-59)",
             value: String(this.state.minute),
             onChange: (val) => {
-              this.setMinute(val);
+              this.setField("minute", val, 59);
             },
           })
         ),
@@ -140,7 +105,7 @@ AppSettingsPage({
             label: "Bed Hour (0-23)",
             value: String(this.state.bedHour),
             onChange: (val) => {
-              this.setBedHour(val);
+              this.setField("bedHour", val, 23);
             },
           })
         ),
@@ -150,7 +115,7 @@ AppSettingsPage({
             label: "Bed Minute (0-59)",
             value: String(this.state.bedMinute),
             onChange: (val) => {
-              this.setBedMinute(val);
+              this.setField("bedMinute", val, 59);
             },
           })
         ),
@@ -174,7 +139,7 @@ AppSettingsPage({
             label: "Sleep Hours (0-23)",
             value: String(this.state.sleepHour),
             onChange: (val) => {
-              this.setSleepHour(val);
+              this.setField("sleepHour", val, 23);
             },
           })
         ),
@@ -184,7 +149,7 @@ AppSettingsPage({
             label: "Sleep Minutes (0-59)",
             value: String(this.state.sleepMinute),
             onChange: (val) => {
-              this.setSleepMinute(val);
+              this.setField("sleepMinute", val, 59);
             },
           })
         ),
