@@ -32,6 +32,11 @@ Page(
     onInit() {
       const time = new Time();
       const sleep = new Sleep();
+      try {
+        sleep.updateInfo();
+      } catch (e) {
+        // keep whatever the last update cycle produced
+      }
       const info = sleep.getInfo() || {};
       const nowMs = time.getTime();
       const dayStartMs = new Date(
@@ -49,14 +54,30 @@ Page(
         stand.getCurrent() || 0,
         stand.getTarget() || STAND_FALLBACK
       );
+      const naps = sleep.getNap() || [];
+      let napStart = 0;
+      let napStop = 0;
+      naps.forEach((n) => {
+        if (n && n.stop > napStop) {
+          napStart = (n.start || 0) % 1440;
+          napStop = n.stop % 1440;
+        }
+      });
       logDay({
         d: todayKey(time),
         wake: info.endTime > 0 ? info.endTime % 1440 : 0,
         onset: info.startTime > 0 ? info.startTime : 0,
         totalTime: info.totalTime > 0 ? info.totalTime : 0,
+        napStart,
+        napStop,
         gym: trainedToday(history, dayStartMs, nowMs),
         move,
       });
+      try {
+        this.call({ method: "WIDGET_REFRESH" });
+      } catch (e) {
+        // widget refresh is best-effort
+      }
       this.request({ method: "GET_CUTOFF" })
         .then(({ cutoff, bedCutoff, sleepTarget }) => {
           if (typeof cutoff === "number") setCutoff(cutoff);

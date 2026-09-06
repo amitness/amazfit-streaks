@@ -17,6 +17,11 @@ function getCutoffs() {
 AppSideService(
   BaseSideService({
     onInit() {},
+    onCall(req) {
+      if (req && req.method === "WIDGET_REFRESH") {
+        this.call({ method: "WIDGET_REFRESH" });
+      }
+    },
     onRequest(req, res) {
       if (req.method === "GET_CUTOFF") {
         res(null, getCutoffs());

@@ -16,6 +16,7 @@ export const GYM_MIN_SECONDS = 600; // 10 min
 export const STEPS_FALLBACK = 8000;
 export const STAND_FALLBACK = 12; // hours
 export const BED_START = 1080; // 18:00, guards post-midnight starts
+export const NAP_FAIL_WINDOW = 180; // 3h after wake cutoff
 
 function readCutoff(key, def) {
   const v = parseInt(store.getItem(key, String(def)), 10);
@@ -91,9 +92,11 @@ export function logDay(entry) {
     if (entry.wake > 0) existing.wake = entry.wake;
     if (entry.onset > 0) existing.onset = entry.onset;
     if (entry.totalTime > 0) existing.totalTime = entry.totalTime;
+    if (entry.napStart > 0) existing.napStart = entry.napStart;
+    if (entry.napStop > 0) existing.napStop = entry.napStop;
     if (entry.gym === true) existing.gym = true;
     if ((entry.move || 0) > (existing.move || 0)) existing.move = entry.move;
-  } else log.push({ d: entry.d, wake: entry.wake || 0, onset: entry.onset || 0, totalTime: entry.totalTime || 0, gym: entry.gym === true, move: entry.move || 0 });
+  } else log.push({ d: entry.d, wake: entry.wake || 0, onset: entry.onset || 0, totalTime: entry.totalTime || 0, napStart: entry.napStart || 0, napStop: entry.napStop || 0, gym: entry.gym === true, move: entry.move || 0 });
   return saveLog(log);
 }
 
@@ -158,7 +161,11 @@ function keyAt(today, offset) {
 }
 
 export function isSleepHit(entry, cutoff) {
-  return entry.wake > 0 && entry.wake <= cutoff;
+  const wokeOnTime = entry.wake > 0 && entry.wake <= cutoff;
+  if (!wokeOnTime) return false;
+  // A nap overlapping the 3h window after the cutoff means you slept in:
+  const nappingIn = entry.napStop > cutoff && entry.napStart < cutoff + NAP_FAIL_WINDOW;
+  return !nappingIn;
 }
 
 // Total sleep at/above the configured target (minutes).
