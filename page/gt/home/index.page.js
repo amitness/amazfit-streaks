@@ -130,6 +130,9 @@ Page(
         this.redraw();
       }
     },
+    onResume() {
+      this.redraw();
+    },
     onDestroy() {
       offGesture();
     },
@@ -143,7 +146,11 @@ Page(
 
       if (this.state.drawn) {
         this.state.drawn.forEach((w) => {
-          hmUI.deleteWidget(w);
+          try {
+            hmUI.deleteWidget(w);
+          } catch (e) {
+            // stale ref: the system already released it
+          }
         });
       }
       this.state.drawn = [];
