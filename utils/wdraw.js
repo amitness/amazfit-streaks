@@ -5,6 +5,7 @@ import { Pai } from "@zos/sensor";
 import { TITLE } from "./rowgeom.js";
 import { todayObject } from "./diary.js";
 import { buildRows, renderRows } from "./rows.js";
+import { logToday } from "./log.js";
 
 // Track created widgets so a redraw (widget onResume) clears the old
 // frame before drawing fresh, avoiding stacked widgets.
@@ -33,6 +34,7 @@ export function drawTrendCard(compact) {
     }
   });
   created = [];
+  logToday();
   const today = todayObject(new Date());
 
   let width = 466;

@@ -1,20 +1,13 @@
 import * as hmUI from "@zos/ui";
 import { onGesture, offGesture, GESTURE_UP } from "@zos/interaction";
 import { push } from "@zos/router";
-import { Sleep, Time, Workout, Pai, Step, Stand } from "@zos/sensor";
+import { Time, Pai } from "@zos/sensor";
 import { BasePage } from "@zeppos/zml/base-page";
 import {
   TITLE,
   DEVICE_WIDTH,
 } from "zosLoader:./index.page.[pf].layout.js";
 import {
-  logDay,
-  backfillGym,
-  trainedToday,
-  todayKey,
-  moveDaily,
-  STEPS_FALLBACK,
-  STAND_FALLBACK,
   getCutoff,
   setCutoff,
   getBedCutoff,
@@ -23,6 +16,7 @@ import {
   setSleepTarget,
 } from "../../../utils/diary";
 import { buildRows, renderRows } from "../../../utils/rows";
+import { logToday } from "../../../utils/log";
 
 Page(
   BasePage({
@@ -30,49 +24,7 @@ Page(
       drawn: null,
     },
     onInit() {
-      const time = new Time();
-      const sleep = new Sleep();
-      try {
-        sleep.updateInfo();
-      } catch (e) {
-        // keep whatever the last update cycle produced
-      }
-      const info = sleep.getInfo() || {};
-      const nowMs = time.getTime();
-      const dayStartMs = new Date(
-        time.getFullYear(),
-        time.getMonth() - 1,
-        time.getDate()
-      ).getTime();
-      const history = new Workout().getHistory() || [];
-      backfillGym(history, nowMs);
-      const step = new Step();
-      const stand = new Stand();
-      const move = moveDaily(
-        step.getCurrent() || 0,
-        step.getTarget() || STEPS_FALLBACK,
-        stand.getCurrent() || 0,
-        stand.getTarget() || STAND_FALLBACK
-      );
-      const naps = sleep.getNap() || [];
-      let napStart = 0;
-      let napStop = 0;
-      naps.forEach((n) => {
-        if (n && n.stop > napStop) {
-          napStart = (n.start || 0) % 1440;
-          napStop = n.stop % 1440;
-        }
-      });
-      logDay({
-        d: todayKey(time),
-        wake: info.endTime > 0 ? info.endTime % 1440 : 0,
-        onset: info.startTime > 0 ? info.startTime : 0,
-        totalTime: info.totalTime > 0 ? info.totalTime : 0,
-        napStart,
-        napStop,
-        gym: trainedToday(history, dayStartMs, nowMs),
-        move,
-      });
+      logToday();
       try {
         this.call({ method: "WIDGET_REFRESH" });
       } catch (e) {

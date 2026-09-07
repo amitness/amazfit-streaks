@@ -1,15 +1,26 @@
 import { drawTrendCard } from "../utils/wdraw.js";
 
+// Only redraw when this card is actually on screen. A refresh call can
+// arrive while the app page is foreground — drawing then would overlay the
+// page with the card's rows.
+let visible = false;
+
 function refreshHandler() {
+  if (!visible) return;
   drawTrendCard(true);
 }
 
 AppWidget({
   build() {
+    visible = true;
     drawTrendCard(true);
   },
   onResume() {
+    visible = true;
     drawTrendCard(true);
+  },
+  onPause() {
+    visible = false;
   },
   onInit() {
     try {
