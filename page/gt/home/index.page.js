@@ -1,7 +1,7 @@
 import * as hmUI from "@zos/ui";
 import { onGesture, offGesture, GESTURE_UP } from "@zos/interaction";
 import { push } from "@zos/router";
-import { Time, Pai } from "@zos/sensor";
+import { Time } from "@zos/sensor";
 import { BasePage } from "@zeppos/zml/base-page";
 import {
   TITLE,
@@ -111,10 +111,7 @@ Page(
         return w;
       };
 
-      const rows = buildRows({
-        today,
-        getPaiWeek: () => new Pai().getLastWeek() || [],
-      });
+      const rows = buildRows({ today });
       renderRows(rows, track, { compact: false, width: DEVICE_WIDTH });
     },
   })

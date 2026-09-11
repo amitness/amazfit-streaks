@@ -1,7 +1,6 @@
 // Shared card drawing for secondary-widget + shortcut card.
 // Minimal streak rows, anchored to the real card bounds.
 import * as hmUI from "@zos/ui";
-import { Pai } from "@zos/sensor";
 import { TITLE } from "./rowgeom.js";
 import { todayObject } from "./diary.js";
 import { buildRows, renderRows } from "./rows.js";
@@ -45,17 +44,7 @@ export function drawTrendCard(compact) {
   }
   const size = cardSize(width);
 
-  const rows = buildRows({
-    today,
-    getPaiWeek: () => {
-      try {
-        return new Pai().getLastWeek() || [];
-      } catch (e) {
-        // sensor unavailable in this runtime: no trend
-        return [];
-      }
-    },
-  });
+  const rows = buildRows({ today });
 
   // Shortcut card: compact by design (docs: cards are glanceable, max
   // 60% of screen height). Request max height, draw tight rows in

@@ -96,7 +96,8 @@ export function logDay(entry) {
     if (entry.napStop > 0) existing.napStop = entry.napStop;
     if (entry.gym === true) existing.gym = true;
     if ((entry.move || 0) > (existing.move || 0)) existing.move = entry.move;
-  } else log.push({ d: entry.d, wake: entry.wake || 0, onset: entry.onset || 0, totalTime: entry.totalTime || 0, napStart: entry.napStart || 0, napStop: entry.napStop || 0, gym: entry.gym === true, move: entry.move || 0 });
+    if ((entry.pai || 0) > 0) existing.pai = entry.pai;
+  } else log.push({ d: entry.d, wake: entry.wake || 0, onset: entry.onset || 0, totalTime: entry.totalTime || 0, napStart: entry.napStart || 0, napStop: entry.napStop || 0, gym: entry.gym === true, move: entry.move || 0, pai: entry.pai || 0 });
   return saveLog(log);
 }
 
@@ -279,35 +280,28 @@ export function moveWeek(today) {
   };
 }
 
-// Consecutive rise/fall transitions over daily PAI values
-// (oldest -> newest): +N for N consecutive increases (equals count as
-// rises), -N for N consecutive decreases, 0 with fewer than 2 values.
-export function paiTrend(vals) {
-  if (!vals || vals.length < 2) return 0;
-  const up = vals[vals.length - 1] >= vals[vals.length - 2];
-  let n = 0;
-  for (let i = vals.length - 1; i > 0; i -= 1) {
-    if (up ? vals[i] >= vals[i - 1] : vals[i] < vals[i - 1]) n += 1;
-    else break;
+// Last-7-days PAI scores (oldest first, null when missing) + their mean
+// baseline. today: {y, m, d} with 1-indexed m.
+export function paiWeek(today) {
+  const byDate = byDateMap(loadLog());
+  const base = new Date(today.y, today.m - 1, today.d).getTime();
+  const vals = [];
+  for (let i = 6; i >= 0; i -= 1) {
+    const t = new Date(base - i * 86400000);
+    const e = byDate[dateKey(t)];
+    vals.push(e && typeof e.pai === "number" && e.pai > 0 ? e.pai : null);
   }
-  return up ? n : -n;
-}
-
-// Median of consecutive day-over-day differences (oldest -> newest):
-// robust to outlier days, unlike the endpoint-sensitive average.
-export function paiMedDiff(vals) {
-  if (!vals || vals.length < 2) return 0;
-  const diffs = [];
-  for (let i = 1; i < vals.length; i += 1) diffs.push(vals[i] - vals[i - 1]);
-  diffs.sort((a, b) => a - b);
-  const mid = Math.floor(diffs.length / 2);
-  return diffs.length % 2
-    ? diffs[mid]
-    : (diffs[mid - 1] + diffs[mid]) / 2;
+  const present = vals.filter((v) => v !== null);
+  return {
+    vals,
+    mean: present.length
+      ? present.reduce((a, b) => a + b, 0) / present.length
+      : 0,
+  };
 }
 
 // Rest day: Saturdays always count.
-function isSaturday(dateKey) {
+export function isSaturday(dateKey) {
   const parts = String(dateKey).split("-").map(Number);
   return new Date(parts[0], parts[1] - 1, parts[2]).getDay() === 6;
 }

@@ -10,10 +10,10 @@ import {
   isSleepTimeHit,
   isBedHit,
   isGymHit,
+  isSaturday,
   signedStreak,
   weekAvg,
-  paiTrend,
-  paiMedDiff,
+  paiWeek,
   moveWeek,
   moveStreak,
 } from "./diary.js";
@@ -24,9 +24,8 @@ const avgArrow = (avg) => (avg > 0 ? "▲" : avg < 0 ? "▼" : "•");
 const avgColor = (avg) =>
   avg > 0 ? COLORS.active : avg < 0 ? COLORS.bad : 0x999999;
 
-// today: {y, m, d} with 1-indexed m. getPaiWeek() must return the PAI
-// sensor's raw last-week array (today first, oldest last).
-export function buildRows({ today, getPaiWeek }) {
+// today: {y, m, d} with 1-indexed m.
+export function buildRows({ today }) {
   const cutoff = getCutoff();
   const bedCutoff = getBedCutoff();
   const sleepTarget = getSleepTarget();
@@ -49,7 +48,7 @@ export function buildRows({ today, getPaiWeek }) {
   const gymStreak = signedStreak({
     today,
     isHit: (e) => isGymHit(e),
-    hasData: (e) => isGymHit(e),
+    hasData: (e) => typeof e.gym === "boolean" || isSaturday(e.d),
   });
 
   const bedAvg = weekAvg({
@@ -70,16 +69,16 @@ export function buildRows({ today, getPaiWeek }) {
   const gymAvg = weekAvg({
     today,
     isHit: (e) => isGymHit(e),
-    hasData: (e) => isGymHit(e),
+    hasData: (e) => typeof e.gym === "boolean" || isSaturday(e.d),
   });
 
-  // getLastWeek: index 0 = today; reverse to oldest -> newest.
-  // Streak: consecutive tail transitions. Arrow: full-window avg diff.
-  const paiVals = (getPaiWeek ? getPaiWeek() : []).slice().reverse();
-  const paiStreak = paiTrend(paiVals);
-  const paiAvg = paiMedDiff(paiVals);
-  const paiArrow = paiAvg < 0 ? "▼" : "▲";
-  const paiArrowColor = paiAvg < 0 ? COLORS.bad : COLORS.active;
+  // PAI: consecutive days at/above the 7-day PAI baseline (positive) or
+  // below it (negative), same run semantics as move.
+  const pai = paiWeek(today);
+  const paiStreak = moveStreak(pai.vals, pai.mean);
+  const paiArrow = paiStreak > 0 ? "▲" : paiStreak < 0 ? "▼" : "•";
+  const paiArrowColor =
+    paiStreak > 0 ? COLORS.active : paiStreak < 0 ? COLORS.bad : 0x999999;
 
   const move = moveWeek(today);
   const moveStreakVal = moveStreak(move.vals, move.mean);
