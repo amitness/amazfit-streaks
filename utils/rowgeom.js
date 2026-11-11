@@ -45,5 +45,5 @@ export const COLORS = {
 };
 
 export function rowY(i) {
-  return px(50) + i * px(68);
+  return px(50) + i * px(80);
 }
