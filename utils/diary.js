@@ -53,6 +53,27 @@ export function setSleepTarget(minutes) {
   writeCutoff(SLEEP_TARGET_KEY, minutes);
 }
 
+// Apply a settings payload from app-side: {cutoff, bedCutoff, sleepTarget}.
+// Missing or non-numeric fields are left unchanged. Returns true when at
+// least one value was written.
+export function setCutoffs(cutoffs) {
+  if (!cutoffs) return false;
+  let changed = false;
+  if (typeof cutoffs.cutoff === "number") {
+    setCutoff(cutoffs.cutoff);
+    changed = true;
+  }
+  if (typeof cutoffs.bedCutoff === "number") {
+    setBedCutoff(cutoffs.bedCutoff);
+    changed = true;
+  }
+  if (typeof cutoffs.sleepTarget === "number") {
+    setSleepTarget(cutoffs.sleepTarget);
+    changed = true;
+  }
+  return changed;
+}
+
 function loadLog() {
   try {
     const log = JSON.parse(store.getItem(KEY, "[]") || "[]");
@@ -172,7 +193,6 @@ export function isSleepHit(entry, cutoff) {
 export function isSleepTimeHit(entry, target) {
   return (entry.totalTime || 0) >= target;
 }
-
 // In bed on time: onset between 18:00 and the configured cutoff. The
 // lower bound keeps post-midnight starts (small minute values) from
 // counting as hits.

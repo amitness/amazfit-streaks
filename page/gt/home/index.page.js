@@ -7,14 +7,7 @@ import {
   TITLE,
   DEVICE_WIDTH,
 } from "zosLoader:./index.page.[pf].layout.js";
-import {
-  getCutoff,
-  setCutoff,
-  getBedCutoff,
-  setBedCutoff,
-  getSleepTarget,
-  setSleepTarget,
-} from "../../../utils/diary";
+import { setCutoffs } from "../../../utils/diary";
 import { buildRows, renderRows } from "../../../utils/rows";
 import { logToday } from "../../../utils/log";
 
@@ -25,19 +18,27 @@ Page(
     },
     onInit() {
       logToday();
+      // Fetch the phone's settings, persist them, then hand them to the
+      // widgets: they run in a different JS context with their own cached
+      // LocalStorage instance, so a shared-storage read is not enough.
+      this.request({ method: "GET_CUTOFF" })
+        .then((cutoffs) => {
+          setCutoffs(cutoffs);
+          this.redraw();
+          this.refreshWidgets(cutoffs);
+        })
+        .catch(() => {
+          this.refreshWidgets();
+        });
+    },
+    // Widgets cache their own LocalStorage instance, so they cannot see the
+    // values this page just wrote. Push them through the refresh payload.
+    refreshWidgets(cutoffs) {
       try {
-        this.call({ method: "WIDGET_REFRESH" });
+        this.call({ method: "WIDGET_REFRESH", ...cutoffs });
       } catch (e) {
         // widget refresh is best-effort
       }
-      this.request({ method: "GET_CUTOFF" })
-        .then(({ cutoff, bedCutoff, sleepTarget }) => {
-          if (typeof cutoff === "number") setCutoff(cutoff);
-          if (typeof bedCutoff === "number") setBedCutoff(bedCutoff);
-          if (typeof sleepTarget === "number") setSleepTarget(sleepTarget);
-          this.redraw();
-        })
-        .catch(() => {});
     },
     build() {
       hmUI.createWidget(hmUI.widget.TEXT, TITLE);
@@ -69,18 +70,7 @@ Page(
       });
     },
     onCall(req) {
-      if (req && typeof req.cutoff === "number") {
-        setCutoff(req.cutoff);
-        this.redraw();
-      }
-      if (req && typeof req.bedCutoff === "number") {
-        setBedCutoff(req.bedCutoff);
-        this.redraw();
-      }
-      if (req && typeof req.sleepTarget === "number") {
-        setSleepTarget(req.sleepTarget);
-        this.redraw();
-      }
+      if (setCutoffs(req)) this.redraw();
     },
     onResume() {
       this.redraw();

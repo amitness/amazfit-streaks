@@ -1,11 +1,13 @@
 import { drawTrendCard } from "../utils/wdraw.js";
+import { setCutoffs } from "../utils/diary.js";
 
 // Only redraw when this widget is actually on screen. A refresh call can
 // arrive while the app page is foreground — drawing then would overlay the
 // page with the widget's rows.
 let visible = false;
 
-function refreshHandler() {
+function refreshHandler(cutoffs) {
+  setCutoffs(cutoffs);
   if (!visible) return;
   drawTrendCard(false);
 }

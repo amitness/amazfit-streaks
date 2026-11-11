@@ -19,7 +19,12 @@ AppSideService(
     onInit() {},
     onCall(req) {
       if (req && req.method === "WIDGET_REFRESH") {
-        this.call({ method: "WIDGET_REFRESH" });
+        this.call({
+          method: "WIDGET_REFRESH",
+          cutoff: req.cutoff,
+          bedCutoff: req.bedCutoff,
+          sleepTarget: req.sleepTarget,
+        });
       }
     },
     onRequest(req, res) {
@@ -46,6 +51,9 @@ AppSideService(
           }
         }
         res(null, { ok: true });
+        // Broadcast the saved settings so widgets update their cached
+        // LocalStorage instances right away.
+        this.call(getCutoffs());
       }
     },
     onSettingsChange() {
