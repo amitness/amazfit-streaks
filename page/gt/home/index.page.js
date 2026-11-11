@@ -17,7 +17,6 @@ Page(
       drawn: null,
     },
     onInit() {
-      logToday();
       // Fetch the phone's settings, persist them, then hand them to the
       // widgets: they run in a different JS context with their own cached
       // LocalStorage instance, so a shared-storage read is not enough.
@@ -79,6 +78,10 @@ Page(
       offGesture();
     },
     redraw() {
+      // Re-log on every draw: the sleep sensor updates through the day, and
+      // the page can outlive a wake-up (onResume only redraws), so logging
+      // once in onInit can leave today's totalTime at 0.
+      logToday();
       const time = new Time();
       const today = {
         y: time.getFullYear(),
