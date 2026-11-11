@@ -3,17 +3,17 @@
 AppSettingsPage({
   state: {
     props: {},
-    hour: 6,
-    minute: 30,
+    hour: 7,
+    minute: 0,
     bedHour: 23,
     bedMinute: 0,
     sleepHour: 7,
-    sleepMinute: 30,
+    sleepMinute: 0,
   },
   loadState(props) {
     this.state.props = props;
     const stored =
-      parseInt(props.settingsStorage.getItem("wakeCutoff", "390"), 10) || 390;
+      parseInt(props.settingsStorage.getItem("wakeCutoff", "420"), 10) || 420;
     this.state.hour = Math.min(23, Math.max(0, Math.floor(stored / 60)));
     this.state.minute = Math.min(59, Math.max(0, stored % 60));
     const bed =
@@ -21,7 +21,7 @@ AppSettingsPage({
     this.state.bedHour = Math.min(23, Math.max(0, Math.floor(bed / 60)));
     this.state.bedMinute = Math.min(59, Math.max(0, bed % 60));
     const sleep =
-      parseInt(props.settingsStorage.getItem("sleepTarget", "450"), 10) || 450;
+      parseInt(props.settingsStorage.getItem("sleepTarget", "420"), 10) || 420;
     this.state.sleepHour = Math.min(23, Math.max(0, Math.floor(sleep / 60)));
     this.state.sleepMinute = Math.min(59, Math.max(0, sleep % 60));
   },

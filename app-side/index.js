@@ -8,9 +8,9 @@ function readCutoff(key, def) {
 
 function getCutoffs() {
   return {
-    cutoff: readCutoff("wakeCutoff", 390),
+    cutoff: readCutoff("wakeCutoff", 420),
     bedCutoff: readCutoff("bedCutoff", 1380),
-    sleepTarget: readCutoff("sleepTarget", 450),
+    sleepTarget: readCutoff("sleepTarget", 420),
   };
 }
 

@@ -19,8 +19,8 @@ The main screen shows six habits, one per row. Each row has an emoji for the hab
 | Row | Habit | Counts when |
 | --- | --- | --- |
 | 🛏️ | Bedtime | You fall asleep between 6pm and the bedtime cutoff. Default 11pm. |
-| ☀️ | Wake-up | You are awake by the wake cutoff. Default 6.30am. |
-| 💤 | Sleep length | Total sleep is at least the sleep target (default 7 and a half hours). |
+| ☀️ | Wake-up | You are awake by the wake cutoff. Default 7am. |
+| 💤 | Sleep length | Total sleep is at least the sleep target (default 7 hours). |
 | 🏋️ | Gym | You log a workout of 10 minutes or more. Saturdays always count. |
 | 🫀 | PAI | Streak counts days in a row the 7 day PAI rose, or fell. A flat day counts as a rise. |
 | 🚶 | Move | Streak counts days in a row your activity score stayed at or above its 30 day baseline, or below it. The score is the average of steps and stand hours against their goals, capped at 100. |
@@ -54,9 +54,9 @@ The page sets the three deadlines the streaks are judged against. Every tap save
 
 | Row | Sets | Default |
 | --- | --- | --- |
-| WAKE | The latest you can wake up and still count as a hit for ☀️ | 6.30am |
+| WAKE | The latest you can wake up and still count as a hit for ☀️ | 7am |
 | BED | The latest you can fall asleep and still count as a hit for 🛏️, but no earlier than 6pm | 11pm |
-| SLEEP | The minimum sleep you need for 💤 to count as a hit | 7 and a half hours |
+| SLEEP | The minimum sleep you need for 💤 to count as a hit | 7 hours |
 
 Each row has an hour button (plus or minus one hour) and a minute button (plus or minus five minutes).
 

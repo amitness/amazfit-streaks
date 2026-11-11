@@ -9,9 +9,9 @@ const BED_CUTOFF_KEY = "bedCutoff";
 const SLEEP_TARGET_KEY = "sleepTarget";
 const STORED_DAYS = 30; //retained history (backfill + sparse days)
 
-export const DEFAULT_CUTOFF = 390; // 06:30 in minutes from 0:00
+export const DEFAULT_CUTOFF = 420; // 07:00 in minutes from 0:00
 export const DEFAULT_BED_CUTOFF = 1380; // 23:00 in minutes from 0:00
-export const DEFAULT_SLEEP_TARGET = 450; // 7h30 in minutes
+export const DEFAULT_SLEEP_TARGET = 420; // 7h in minutes
 export const GYM_MIN_SECONDS = 600; // 10 min
 export const STEPS_FALLBACK = 8000;
 export const STAND_FALLBACK = 12; // hours
