@@ -1,7 +1,7 @@
 // Daily data collection, shared by the app page AND widgets so the
 // widget can self-update even if the app page is never opened. Mirrors
 // the page's onInit logic exactly.
-import { Time, Sleep, Workout, Step, Stand, Pai } from "@zos/sensor";
+import { Time, Sleep, Workout, Step, Stand } from "@zos/sensor";
 import {
   logDay,
   backfillGym,
@@ -60,12 +60,6 @@ export function logToday() {
     } catch (e) {
       // no nap data
     }
-    let pai = 0;
-    try {
-      pai = new Pai().getTotal() || 0;
-    } catch (e) {
-      // sensor unavailable
-    }
     logDay({
       d: todayKey(time),
       wake: info.endTime > 0 ? info.endTime % 1440 : 0,
@@ -75,7 +69,6 @@ export function logToday() {
       napStop,
       gym: trainedToday(history, dayStartMs, nowMs),
       move,
-      pai,
     });
   } catch (e) {
     // best-effort: never break the draw

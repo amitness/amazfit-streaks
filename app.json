@@ -12,7 +12,7 @@
     "vender": "zepp",
     "description": "Weekly habit scores for Amazfit Active 2"
   },
-  "permissions": ["data:os.device.info", "device:os.local_storage", "data:user.hd.sleep", "data:user.hd.workout", "data:user.hd.pai", "data:user.hd.step", "data:user.hd.stand"],
+  "permissions": ["data:os.device.info", "device:os.local_storage", "data:user.hd.sleep", "data:user.hd.workout", "data:user.hd.step", "data:user.hd.stand"],
   "runtime": {
     "apiVersion": {
       "compatible": "4.0",

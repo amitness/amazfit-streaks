@@ -1,5 +1,5 @@
 // Row data + rendering shared by the app page and both widgets: the same
-// streaks, week averages, PAI/move trends, and cell layout from one
+// streaks, week averages, move trends, and cell layout from one
 // source, so every surface shows identical numbers.
 import * as hmUI from "@zos/ui";
 import {
@@ -13,7 +13,6 @@ import {
   isSaturday,
   signedStreak,
   weekAvg,
-  paiWeek,
   moveWeek,
   moveStreak,
 } from "./diary.js";
@@ -72,14 +71,8 @@ export function buildRows({ today }) {
     hasData: (e) => typeof e.gym === "boolean" || isSaturday(e.d),
   });
 
-  // PAI: consecutive days at/above the 7-day PAI baseline (positive) or
-  // below it (negative), same run semantics as move.
-  const pai = paiWeek(today);
-  const paiStreak = moveStreak(pai.vals, pai.mean);
-  const paiArrow = paiStreak > 0 ? "▲" : paiStreak < 0 ? "▼" : "•";
-  const paiArrowColor =
-    paiStreak > 0 ? COLORS.active : paiStreak < 0 ? COLORS.bad : 0x999999;
-
+  // Move: consecutive days at/above the 30-day baseline (positive) or
+  // below it (negative).
   const move = moveWeek(today);
   const moveStreakVal = moveStreak(move.vals, move.mean);
   const moveArrow = moveStreakVal > 0 ? "▲" : moveStreakVal < 0 ? "▼" : "•";
@@ -114,13 +107,6 @@ export function buildRows({ today }) {
       extra: avgArrow(gymAvg),
       extraColor: avgColor(gymAvg),
       streak: gymStreak,
-    },
-    {
-      emoji: "🫀",
-      main: fmtStreak(paiStreak),
-      extra: paiArrow,
-      extraColor: paiArrowColor,
-      streak: paiStreak,
     },
     {
       emoji: "🚶",

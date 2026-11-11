@@ -96,8 +96,7 @@ export function logDay(entry) {
     if (entry.napStop > 0) existing.napStop = entry.napStop;
     if (entry.gym === true) existing.gym = true;
     if ((entry.move || 0) > (existing.move || 0)) existing.move = entry.move;
-    if ((entry.pai || 0) > 0) existing.pai = entry.pai;
-  } else log.push({ d: entry.d, wake: entry.wake || 0, onset: entry.onset || 0, totalTime: entry.totalTime || 0, napStart: entry.napStart || 0, napStop: entry.napStop || 0, gym: entry.gym === true, move: entry.move || 0, pai: entry.pai || 0 });
+  } else log.push({ d: entry.d, wake: entry.wake || 0, onset: entry.onset || 0, totalTime: entry.totalTime || 0, napStart: entry.napStart || 0, napStop: entry.napStop || 0, gym: entry.gym === true, move: entry.move || 0 });
   return saveLog(log);
 }
 
@@ -277,26 +276,6 @@ export function moveWeek(today) {
     mean: present30.length
       ? Math.round(present30.reduce((a, b) => a + b, 0) / present30.length)
       : 50,
-  };
-}
-
-// Last-7-days PAI scores (oldest first, null when missing) + their mean
-// baseline. today: {y, m, d} with 1-indexed m.
-export function paiWeek(today) {
-  const byDate = byDateMap(loadLog());
-  const base = new Date(today.y, today.m - 1, today.d).getTime();
-  const vals = [];
-  for (let i = 6; i >= 0; i -= 1) {
-    const t = new Date(base - i * 86400000);
-    const e = byDate[dateKey(t)];
-    vals.push(e && typeof e.pai === "number" && e.pai > 0 ? e.pai : null);
-  }
-  const present = vals.filter((v) => v !== null);
-  return {
-    vals,
-    mean: present.length
-      ? present.reduce((a, b) => a + b, 0) / present.length
-      : 0,
   };
 }
 
