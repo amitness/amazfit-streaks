@@ -74,13 +74,19 @@ export function setCutoffs(cutoffs) {
   return changed;
 }
 
+// Parsed once and reused: the log is read ~11 times per redraw, and the
+// JSON grows without bound. saveLog is the only writer, so it refreshes this.
+let cachedLog = null;
+
 function loadLog() {
+  if (cachedLog) return cachedLog;
   try {
-    const log = JSON.parse(store.getItem(KEY, "[]") || "[]");
-    return Array.isArray(log) ? log : [];
+    const parsed = JSON.parse(store.getItem(KEY, "[]") || "[]");
+    cachedLog = Array.isArray(parsed) ? parsed : [];
   } catch (e) {
-    return [];
+    cachedLog = [];
   }
+  return cachedLog;
 }
 
 // Keep the whole history: streaks are unbounded. Dedupe by date and store in
@@ -93,6 +99,7 @@ function saveLog(log) {
   const sorted = Object.keys(byDate)
     .sort((a, b) => dayNumber(a) - dayNumber(b))
     .map((d) => byDate[d]);
+  cachedLog = sorted;
   store.setItem(KEY, JSON.stringify(sorted));
   return sorted;
 }
