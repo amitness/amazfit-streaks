@@ -83,10 +83,24 @@ function loadLog() {
   }
 }
 
+// Keep the whole history: streaks are unbounded. Dedupe by date and store in
+// date order, so appending a backfilled past day never evicts a recent one.
 function saveLog(log) {
-  const trimmed = log.slice(-STORED_DAYS);
-  store.setItem(KEY, JSON.stringify(trimmed));
-  return trimmed;
+  const byDate = {};
+  log.forEach((e) => {
+    if (e && e.d) byDate[e.d] = e;
+  });
+  const sorted = Object.keys(byDate)
+    .sort((a, b) => dayNumber(a) - dayNumber(b))
+    .map((d) => byDate[d]);
+  store.setItem(KEY, JSON.stringify(sorted));
+  return sorted;
+}
+
+// "Y-M-D" keys are unpadded, so compare them as numbers, not strings.
+function dayNumber(key) {
+  const parts = String(key).split("-").map(Number);
+  return parts[0] * 10000 + parts[1] * 100 + parts[2];
 }
 
 function toMs(t) {
@@ -205,7 +219,9 @@ export function isBedHit(entry, cutoff) {
 // yesterday instead of resetting. Missing (never-logged) days stop
 // the run. Returns 0 when there is nothing to judge yet.
 export function signedStreak({ today, isHit, hasData }) {
-  const byDate = byDateMap(loadLog());
+  const log = loadLog();
+  const byDate = byDateMap(log);
+  const maxDays = log.length + 1; // a run cannot be longer than stored history
   const shell = (offset) => ({ d: keyAt(today, offset) });
   const t0 = byDate[keyAt(today, 0)];
   const start = t0 && hasData(t0) ? 0 : 1;
@@ -213,7 +229,7 @@ export function signedStreak({ today, isHit, hasData }) {
   if (!hasData(anchor)) return 0;
   if (isHit(anchor)) {
     let n = 0;
-    for (let off = start; off < 366; off += 1) {
+    for (let off = start; off < maxDays; off += 1) {
       const e = byDate[keyAt(today, off)] || shell(off);
       if (!hasData(e) || !isHit(e)) break;
       n += 1;
@@ -221,7 +237,7 @@ export function signedStreak({ today, isHit, hasData }) {
     return n;
   }
   let n = 0;
-  for (let off = start; off < 366; off += 1) {
+  for (let off = start; off < maxDays; off += 1) {
     const e = byDate[keyAt(today, off)] || shell(off);
     if (!hasData(e) || isHit(e)) break;
     n -= 1;
