@@ -7,7 +7,7 @@ const KEY = "scoresLog";
 const CUTOFF_KEY = "wakeCutoff";
 const BED_CUTOFF_KEY = "bedCutoff";
 const SLEEP_TARGET_KEY = "sleepTarget";
-const STORED_DAYS = 30; //retained history (backfill + sparse days)
+const MOVE_BASELINE_DAYS = 30; // window for the move mean, not a retention limit
 
 export const DEFAULT_CUTOFF = 420; // 07:00 in minutes from 0:00
 export const DEFAULT_BED_CUTOFF = 1380; // 23:00 in minutes from 0:00
@@ -289,28 +289,24 @@ export function moveStreak(vals, mean) {
   return up ? n : -n;
 }
 
-// Last-7-days move values (oldest first, null when missing) + a mean
-// baseline over up to 30 stored days (falls back to 50 when no data).
-// today: {y, m, d} with 1-indexed m.
+// Move values for the last 30 days (oldest first, null when missing) + a
+// mean baseline over the same window (falls back to 50 when no data).
+// One series feeds both the streak and the arrow, so a run can be as long
+// as the baseline window. today: {y, m, d} with 1-indexed m.
 export function moveWeek(today) {
   const byDate = byDateMap(loadLog());
   const base = new Date(today.y, today.m - 1, today.d).getTime();
   const vals = [];
-  for (let i = 6; i >= 0; i -= 1) {
+  for (let i = MOVE_BASELINE_DAYS - 1; i >= 0; i -= 1) {
     const t = new Date(base - i * 86400000);
     const e = byDate[dateKey(t)];
     vals.push(e && typeof e.move === "number" ? e.move : null);
   }
-  const present30 = [];
-  for (let i = 0; i < STORED_DAYS; i += 1) {
-    const t = new Date(base - i * 86400000);
-    const e = byDate[dateKey(t)];
-    if (e && typeof e.move === "number") present30.push(e.move);
-  }
+  const present = vals.filter((v) => v !== null);
   return {
     vals,
-    mean: present30.length
-      ? Math.round(present30.reduce((a, b) => a + b, 0) / present30.length)
+    mean: present.length
+      ? Math.round(present.reduce((a, b) => a + b, 0) / present.length)
       : 50,
   };
 }
