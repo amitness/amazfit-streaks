@@ -279,25 +279,39 @@ export function moveDaily(steps, stepsGoal, stand, standGoal) {
 // (positive) or below it (negative). Anchors on the latest day with
 // data; missing days break the run. Returns 0 when there is nothing to
 // judge yet.
-export function moveStreak(vals, mean) {
+// Consecutive run of daily move scores at/above the 30-day median
+// (positive) or below it (negative). Anchors on the latest day with
+// data; missing days break the run. Returns 0 when there is nothing to
+// judge yet.
+export function moveStreak(vals, median) {
   const arr = vals.slice().reverse();
   let i = 0;
   while (i < arr.length && arr[i] === null) i += 1;
   if (i >= arr.length) return 0;
-  const up = arr[i] >= mean;
+  const up = arr[i] >= median;
   let n = 1;
   while (i < arr.length - 1) {
     const v = arr[i + 1];
     if (v === null) break;
-    if (up ? v >= mean : v < mean) n += 1;
+    if (up ? v >= median : v < median) n += 1;
     else break;
     i += 1;
   }
   return up ? n : -n;
 }
 
+// Middle value of a list of numbers (the two middles averaged when the
+// count is even). Move scores are integers, so the result is rounded.
+function medianOf(nums) {
+  const sorted = nums.slice().sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2
+    ? sorted[mid]
+    : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
 // Move values for the last 30 days (oldest first, null when missing) + a
-// mean baseline over the same window (falls back to 50 when no data).
+// median baseline over the same window (falls back to 50 when no data).
 // One series feeds both the streak and the arrow, so a run can be as long
 // as the baseline window. today: {y, m, d} with 1-indexed m.
 export function moveWeek(today) {
@@ -312,9 +326,7 @@ export function moveWeek(today) {
   const present = vals.filter((v) => v !== null);
   return {
     vals,
-    mean: present.length
-      ? Math.round(present.reduce((a, b) => a + b, 0) / present.length)
-      : 50,
+    median: present.length ? medianOf(present) : 50,
   };
 }
 

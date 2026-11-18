@@ -71,10 +71,10 @@ export function buildRows({ today }) {
     hasData: (e) => typeof e.gym === "boolean" || isSaturday(e.d),
   });
 
-  // Move: consecutive days at/above the 30-day baseline (positive) or
+  // Move: consecutive days at/above the 30-day median (positive) or
   // below it (negative).
   const move = moveWeek(today);
-  const moveStreakVal = moveStreak(move.vals, move.mean);
+  const moveStreakVal = moveStreak(move.vals, move.median);
   const moveArrow = moveStreakVal > 0 ? "▲" : moveStreakVal < 0 ? "▼" : "•";
   const moveArrowColor =
     moveStreakVal > 0 ? COLORS.active : moveStreakVal < 0 ? COLORS.bad : 0x999999;

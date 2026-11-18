@@ -22,21 +22,21 @@ The main screen shows five habits, one per row. Each row has an emoji for the ha
 | ☀️ | Wake-up | You are awake by the wake cutoff. Default 7am. |
 | 💤 | Sleep length | Total sleep is at least the sleep target (default 7 hours). |
 | 🏋️ | Gym | You log a workout of 10 minutes or more. Saturdays always count. |
-| 🚶 | Move | Streak counts days in a row your activity score stayed at or above its 30 day baseline, or below it. The score is the average of steps and stand hours against their goals, capped at 100. |
+| 🚶 | Move | Streak counts days in a row your activity score stayed at or above its 30 day median, or below it. The score is the average of steps and stand hours against their goals, capped at 100. |
 
 > [!NOTE]
 > The scores need 7 days of data to calibrate. Zepp only provides daily readings to start with, so the streaks and trends fill in over the first week.
 
 **The number.** For most rows this is a streak. Green `+N` means the last N days in a row were hits. Red `-N` means they were all misses. Grey `0` means there is nothing to judge yet. If you have no data today, the streak anchors on yesterday instead of resetting. A day you never opened the app breaks the run.
 
-Move is different. It has no hits or misses, so its number is a trend run: how many days in a row you were at or above your 30 day baseline, or below it.
+Move is different. It has no hits or misses, so its number is a trend run: how many days in a row you were at or above your 30 day median, or below it.
 
 **The arrow.** The arrow shows which way the week is heading. It is separate from the streak, and each row works it out slightly differently.
 
 | Rows | ▲ | ▼ | • |
 | --- | --- | --- | --- |
 | 🛏️ ☀️ 💤 🏋️ | More hits than misses over 7 days | More misses than hits | Exactly balanced |
-| 🚶 Move | At or above your 30 day baseline | Below your baseline | Nothing to judge yet |
+| 🚶 Move | At or above your 30 day median | Below your median | Nothing to judge yet |
 
 The arrow uses a longer window than the streak, so they can disagree. `💤 +1 ▼` means you hit one day in a row, after a mostly missed week.
 
