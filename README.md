@@ -1,115 +1,94 @@
 # amazfit-streaks
 
-A Zepp OS app for the Amazfit Active 2. It turns five daily habits into streaks.
+A Zepp OS app for the Amazfit Active 2 that turns five daily habits into streaks.
 
 <p align="center">
   <img src="screenshots/app_on_watch.jpeg" alt="Amazfit Active 2 showing the app on the watch" width="50%">
 </p>
 
-## How it works
+It tracks your bedtime, wake-up time, sleep length, gym and daily movement using the data your watch already collects. You don't need to log anything by hand.
 
-The main screen has one row per habit: an emoji, a number, and an arrow.
+## Usage
+Open the app on your watch. You will see one row per habit with an emoji, a number and an arrow.
 
 <p align="center">
   <img src="screenshots/app_page.png" alt="Main screen with five rows of streaks" width="50%">
 </p>
 
-| Row | Habit | Counts when |
-| --- | --- | --- |
-| 🛏️ | Bedtime | You fall asleep between 6pm and the bedtime cutoff, 11pm by default. |
-| ☀️ | Wake-up | You are awake by the wake cutoff, 7am by default. |
-| 💤 | Sleep length | Total sleep reaches the sleep target, 7 hours by default. |
-| 🏋️ | Gym | You log a workout of 10 minutes or more. Saturdays always count. |
-| 🚶 | Move | Days in a row your activity score stayed at or above its 30-day median, or below it. The score is the average of steps and stand hours against their goals, capped at 100. |
+Each row counts as a hit for the day when:
+- 🛏️ **Bedtime**: You fall asleep between 6pm and the bedtime cutoff (11pm by default).
+- ☀️ **Wake-up**: You are awake by the wake cutoff. It's 8am from November to February and 7am for the rest of the year.
+- 💤 **Sleep length**: You sleep at least the sleep target (7 hours by default).
+- 🏋️ **Gym**: You log a workout of 10 minutes or more. Saturdays always count.
+- 🚶 **Move**: This one has no hits or misses. It tracks whether your activity score is at or above its 30-day median. The score is the average of your steps and stand hours against their goals, capped at 100.
 
 > [!NOTE]
-> Zepp only gives today's reading, so there is no history on day one. The numbers fill in over the first week.
+> Zepp only gives today's reading, so there is no history on the first day. The numbers fill in over the first week.
 
-The number is a streak. Green `+N` means the last N days were all hits; red `-N` means they were all misses. Grey `0` means there is nothing to judge yet. If today has no data, the streak anchors on yesterday instead of resetting. A past day with no logged data breaks the run.
+### Reading the number
+The number is your streak.
+- Green `+N` means you hit the habit on each of the last N days.
+- Red `-N` means you missed it on each of the last N days.
+- Grey `0` means there is nothing to judge yet.
 
-Move is different. It has no hits or misses, so its number is a trend run: how many days in a row you were at or above your 30-day median, or below it.
+If today has no data yet, the streak counts from yesterday instead of resetting. A past day with no data breaks the streak.
 
-The arrow covers a different window than the number, so the two can disagree. `💤 +1 ▼` means one hit in a row after a mostly missed week.
+For Move, the number is how many days in a row you were at or above your 30-day median, or below it.
 
-| Rows | ▲ | ▼ | • |
-| --- | --- | --- | --- |
-| 🛏️ ☀️ 💤 🏋️ | More hits than misses over 7 days | More misses than hits | Exactly balanced |
-| 🚶 Move | The run is at or above the median | The run is below the median | Nothing to judge yet |
+### Reading the arrow
+The arrow looks at a shorter window than the number, so the two can disagree. For example, `💤 +1 ▼` means you hit your sleep target last night after missing it for most of the week.
 
-For the four habit rows, the arrow looks at 7 days and the streak looks at the whole history. For Move, the arrow is the direction of the same run the number counts.
+- For 🛏️ ☀️ 💤 🏋️, the arrow looks at the last 7 days. `▲` means more hits than misses, `▼` means more misses than hits and `•` means they are equal.
+- For 🚶, the arrow shows the direction of the current run. `▲` means you are at or above the median, `▼` means below and `•` means there is nothing to judge yet.
 
-### Settings
-
+### Changing the cutoffs
 Tap SET in the top right of the main screen, or swipe up, to open the Cutoffs page. Swipe down to go back.
 
 <p align="center">
   <img src="screenshots/settings.png" alt="Cutoffs page with wake, bed, and sleep rows" width="50%">
 </p>
 
-The page sets the three deadlines the streaks are judged against. Every tap saves right away, and the main screen redraws when you return.
+There are three cutoffs that the streaks are checked against:
+1. **WAKE**: The latest you can wake up for ☀️ to count. It's 8am from November to February and 7am otherwise.
+2. **BED**: The latest you can fall asleep for 🛏️ to count, but no earlier than 6pm. It's 11pm by default.
+3. **SLEEP**: The minimum sleep you need for 💤 to count. It's 7 hours by default.
 
-| Row | Sets | Default |
-| --- | --- | --- |
-| WAKE | The latest you can wake up and still count as a hit for ☀️ | 7am |
-| BED | The latest you can fall asleep and still count as a hit for 🛏️, but no earlier than 6pm | 11pm |
-| SLEEP | The minimum sleep you need for 💤 to count as a hit | 7 hours |
+Each row has an hour button to change it by one hour and a minute button to change it by five minutes. Every tap is saved right away and the main screen updates when you go back.
 
-Each row has an hour button (plus or minus one hour) and a minute button (plus or minus five minutes).
-
-## Prerequisites
-
-- [Node.js](https://nodejs.org/) v16+
-- [Zeus CLI](https://docs.zepp.com/docs/guides/tools/cli/), the Zepp OS command-line toolset
-
-## Setup
-
-```sh
-npm install
-```
+If you change WAKE by hand, it stops following the season. Tap "Reset to defaults" to reset all three cutoffs and make WAKE follow the season again.
 
 ## Development
+You need [Node.js](https://nodejs.org/) v16+ and the [Zeus CLI](https://docs.zepp.com/docs/guides/tools/cli/) installed.
 
-Run the app in the simulator:
+1. Clone the repo and install the dependencies.
+    ```shell
+    git clone https://github.com/amitness/amazfit-streaks
+    cd amazfit-streaks
+    npm install
+    ```
 
-```sh
-zeus dev
-```
+2. Run the app in the simulator. It reloads when you edit a file.
+    ```shell
+    zeus dev
+    ```
+    In the simulator, pick the Amazfit Active 2 from the dropdown in the top bar before launching it. The app targets both the round (`r`) and square (`s`) variants, as set under `targets` in `app.json`.
 
-This opens the device simulator, watches for file changes, and reloads on edit.
+3. To debug on a real watch without QR codes, turn on the Developer Bridge. On the Zepp app, go to Profile → Developer Mode → Bridge. On the simulator, press the Bridge button in the top bar. Then run `zeus bridge` and enter `connect`. You can now `install` or `uninstall` the app from the terminal.
 
-### Setting the default device
+## Install on your watch
+1. Build the `.zab` package. It's saved in `dist/`, e.g. `20001-Trends-2.41.0-*.zab`.
+    ```shell
+    zeus build
+    ```
 
-The target device is set in `app.json` under `targets`. This project targets the round (`r`) and square (`s`) Amazfit Active 2 variants, both at 480px design width.
+2. Generate a QR code.
+    ```shell
+    zeus preview
+    ```
 
-In the Simulator, pick the device model from the dropdown in the top bar before you launch it.
-
-### Bridge mode
-
-Connect directly to a real device or the simulator for debugging without QR codes:
-
-1. Enable Developer Bridge. On the Zepp App, go to Profile → Developer Mode → Bridge. On the Simulator, press the Bridge button in the top bar.
-2. Run `zeus bridge` in the project root, then enter `connect`.
-
-Once connected you can `install` or `uninstall` the app directly from the terminal.
-
-## Build
-
-Compile the `.zab` installation package:
-
-```sh
-zeus build
-```
-
-Output lands in `dist/` (for example `20001-Trends-2.41.0-*.zab`).
-
-## Install on device
-
-1. Build the app (`zeus build`).
-2. Open the Zepp app on your phone.
-3. Use `zeus preview` to generate a QR code, then scan it to sideload the `.zab` onto the watch.
+3. Open the Zepp app on your phone and scan the QR code to install the app on your watch.
 
 ## Project structure
-
 ```
 app.js                 # App entry, extends BaseApp
 app.json               # App manifest (permissions, targets, i18n)
@@ -120,6 +99,7 @@ page/gt/settings/      # On-watch Cutoffs page
 secondary-widget/      # Secondary widget
 app-widget/            # App widget
 utils/                 # Shared utilities
+  defaults.js          #   Cutoff defaults, seasonal wake rule
   diary.js             #   Habit log, streaks, cutoffs
   log.js               #   Daily sensor logging
   rows.js              #   Row data and rendering
@@ -128,14 +108,7 @@ utils/                 # Shared utilities
 dist/                  # Build output (git-ignored)
 ```
 
-## Key commands
-
-| Command           | Purpose                            |
-| ----------------- | ---------------------------------- |
-| `zeus dev`        | Launch simulator and reload on changes |
-| `zeus build`      | Build `.zab` for device install    |
-| `zeus bridge`     | Connect to device/simulator for debugging |
-| `zeus preview`    | Generate QR code for phone install |
-| `zeus config`     | View/set CLI config (for example simulator host/port) |
-| `zeus status`     | Show login and simulator connection status |
-| `zeus prune --ip` | Remove intermediate build products |
+Other useful commands:
+- `zeus config`: View or set the CLI config, e.g. the simulator host and port.
+- `zeus status`: Show your login and simulator connection status.
+- `zeus prune --ip`: Remove intermediate build files.
