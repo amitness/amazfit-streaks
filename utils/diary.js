@@ -1,40 +1,42 @@
 // Diary core: storage-only (safe for app pages AND widgets).
 // Sensor-dependent logging stays in the app page.
 import { LocalStorage } from "@zos/storage";
+import {
+  BED_CUTOFF_KEY,
+  CUTOFF_FIELDS,
+  DEFAULT_BED_CUTOFF,
+  DEFAULT_SLEEP_TARGET,
+  SLEEP_TARGET_KEY,
+  WAKE_CUTOFF_KEY,
+  defaultWakeCutoff,
+  parseMinutes,
+} from "./defaults.js";
 
 const store = new LocalStorage();
 const KEY = "scoresLog";
-const CUTOFF_KEY = "wakeCutoff";
-const BED_CUTOFF_KEY = "bedCutoff";
-const SLEEP_TARGET_KEY = "sleepTarget";
 const MOVE_BASELINE_DAYS = 30; // window for the move mean, not a retention limit
 
-export const DEFAULT_CUTOFF = 420; // 07:00 in minutes from 0:00
-export const DEFAULT_BED_CUTOFF = 1380; // 23:00 in minutes from 0:00
-export const DEFAULT_SLEEP_TARGET = 420; // 7h in minutes
 export const GYM_MIN_SECONDS = 600; // 10 min
 export const STEPS_FALLBACK = 8000;
 export const STAND_FALLBACK = 12; // hours
 export const BED_START = 1080; // 18:00, guards post-midnight starts
 export const NAP_FAIL_WINDOW = 180; // 3h after wake cutoff
 
-function readCutoff(key, def) {
-  const v = parseInt(store.getItem(key, String(def)), 10);
-  return Number.isFinite(v) && v >= 0 && v < 1440 ? v : def;
+function readCutoff(key, fallback) {
+  const minutes = parseMinutes(store.getItem(key, ""));
+  return minutes === null ? fallback : minutes;
 }
 
 function writeCutoff(key, minutes) {
-  if (Number.isFinite(minutes) && minutes >= 0 && minutes < 1440) {
-    store.setItem(key, String(minutes));
-  }
+  if (parseMinutes(minutes) !== null) store.setItem(key, String(minutes));
 }
 
 export function getCutoff() {
-  return readCutoff(CUTOFF_KEY, DEFAULT_CUTOFF);
+  return readCutoff(WAKE_CUTOFF_KEY, defaultWakeCutoff());
 }
 
 export function setCutoff(minutes) {
-  writeCutoff(CUTOFF_KEY, minutes);
+  writeCutoff(WAKE_CUTOFF_KEY, minutes);
 }
 
 export function getBedCutoff() {
@@ -54,12 +56,16 @@ export function setSleepTarget(minutes) {
 }
 
 // Apply a settings payload from app-side: {cutoff, bedCutoff, sleepTarget}.
-// Missing or non-numeric fields are left unchanged. Returns true when at
-// least one value was written.
+// A null cutoff means the phone has no wake override, so the seasonal default
+// applies again. Missing fields are left unchanged. Returns true when at least
+// one value changed.
 export function setCutoffs(cutoffs) {
   if (!cutoffs) return false;
   let changed = false;
-  if (typeof cutoffs.cutoff === "number") {
+  if (cutoffs.cutoff === null) {
+    store.removeItem(WAKE_CUTOFF_KEY);
+    changed = true;
+  } else if (typeof cutoffs.cutoff === "number") {
     setCutoff(cutoffs.cutoff);
     changed = true;
   }
@@ -72,6 +78,12 @@ export function setCutoffs(cutoffs) {
     changed = true;
   }
   return changed;
+}
+
+// Drop every stored cutoff so the defaults apply again. The wake default is
+// seasonal, so clearing is the only way back to it after a manual change.
+export function resetCutoffs() {
+  CUTOFF_FIELDS.forEach(({ storageKey }) => store.removeItem(storageKey));
 }
 
 // Parsed once and reused: the log is read ~11 times per redraw, and the
@@ -138,7 +150,18 @@ export function logDay(entry) {
     if (entry.napStop > 0) existing.napStop = entry.napStop;
     if (entry.gym === true) existing.gym = true;
     if ((entry.move || 0) > (existing.move || 0)) existing.move = entry.move;
-  } else log.push({ d: entry.d, wake: entry.wake || 0, onset: entry.onset || 0, totalTime: entry.totalTime || 0, napStart: entry.napStart || 0, napStop: entry.napStop || 0, gym: entry.gym === true, move: entry.move || 0 });
+  } else {
+    log.push({
+      d: entry.d,
+      wake: entry.wake || 0,
+      onset: entry.onset || 0,
+      totalTime: entry.totalTime || 0,
+      napStart: entry.napStart || 0,
+      napStop: entry.napStop || 0,
+      gym: entry.gym === true,
+      move: entry.move || 0,
+    });
+  }
   return saveLog(log);
 }
 
@@ -234,22 +257,14 @@ export function signedStreak({ today, isHit, hasData }) {
   const start = t0 && hasData(t0) ? 0 : 1;
   const anchor = byDate[keyAt(today, start)] || shell(start);
   if (!hasData(anchor)) return 0;
-  if (isHit(anchor)) {
-    let n = 0;
-    for (let off = start; off < maxDays; off += 1) {
-      const e = byDate[keyAt(today, off)] || shell(off);
-      if (!hasData(e) || !isHit(e)) break;
-      n += 1;
-    }
-    return n;
-  }
-  let n = 0;
+  const anchorHit = isHit(anchor);
+  let runLength = 0;
   for (let off = start; off < maxDays; off += 1) {
-    const e = byDate[keyAt(today, off)] || shell(off);
-    if (!hasData(e) || isHit(e)) break;
-    n -= 1;
+    const entry = byDate[keyAt(today, off)] || shell(off);
+    if (!hasData(entry) || isHit(entry) !== anchorHit) break;
+    runLength += 1;
   }
-  return n;
+  return anchorHit ? runLength : -runLength;
 }
 
 // 7-day average of +1 (hit) / -1 (miss). Missing past days count as
@@ -275,10 +290,6 @@ export function moveDaily(steps, stepsGoal, stand, standGoal) {
   return Math.round((sp + tp) / 2);
 }
 
-// Consecutive run of daily move scores at/above the 7-day mean
-// (positive) or below it (negative). Anchors on the latest day with
-// data; missing days break the run. Returns 0 when there is nothing to
-// judge yet.
 // Consecutive run of daily move scores at/above the 30-day median
 // (positive) or below it (negative). Anchors on the latest day with
 // data; missing days break the run. Returns 0 when there is nothing to

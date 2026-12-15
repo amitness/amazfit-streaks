@@ -2,19 +2,24 @@ import * as hmUI from "@zos/ui";
 import { onGesture, offGesture, GESTURE_UP } from "@zos/interaction";
 import { push } from "@zos/router";
 import { Time } from "@zos/sensor";
+import { px } from "@zos/utils";
 import { BasePage } from "@zeppos/zml/base-page";
 import {
   TITLE,
   DEVICE_WIDTH,
 } from "zosLoader:./index.page.[pf].layout.js";
 import { setCutoffs } from "../../../utils/diary";
-import { buildRows, renderRows } from "../../../utils/rows";
+import {
+  buildRows,
+  createWidgetTracker,
+  renderRows,
+} from "../../../utils/rows";
 import { logToday } from "../../../utils/log";
 
 Page(
   BasePage({
     state: {
-      drawn: null,
+      tracker: null,
     },
     onInit() {
       // Fetch the phone's settings, persist them, then hand them to the
@@ -56,7 +61,7 @@ Page(
           push({ url: "page/gt/settings/index.page" });
         },
       });
-      this.state.drawn = [];
+      this.state.tracker = createWidgetTracker();
       this.redraw();
       onGesture({
         callback: (e) => {
@@ -82,30 +87,18 @@ Page(
       // the page can outlive a wake-up (onResume only redraws), so logging
       // once in onInit can leave today's totalTime at 0.
       logToday();
+      // Rows are only drawn after build creates the tracker.
+      const tracker = this.state.tracker;
+      if (!tracker) return;
+      tracker.clear();
       const time = new Time();
       const today = {
         y: time.getFullYear(),
         m: time.getMonth(),
         d: time.getDate(),
       };
-
-      if (this.state.drawn) {
-        this.state.drawn.forEach((w) => {
-          try {
-            hmUI.deleteWidget(w);
-          } catch (e) {
-            // stale ref: the system already released it
-          }
-        });
-      }
-      this.state.drawn = [];
-      const track = (w) => {
-        this.state.drawn.push(w);
-        return w;
-      };
-
       const rows = buildRows({ today });
-      renderRows(rows, track, { compact: false, width: DEVICE_WIDTH });
+      renderRows(rows, tracker.track, { compact: false, width: DEVICE_WIDTH });
     },
   })
 );

@@ -10,6 +10,7 @@ import {
   setBedCutoff,
   getSleepTarget,
   setSleepTarget,
+  resetCutoffs,
 } from "../../../utils/diary";
 
 const MIN_STEP = 5;
@@ -23,18 +24,50 @@ const minX = hourX + clusterW + px(12);
 
 const fmt = (v) => (v < 10 ? "0" + v : String(v));
 
+// One row per stored value. `payloadField` is its name in the SET_CUTOFF
+// request to the phone.
+const FIELDS = [
+  {
+    kind: "wake",
+    label: "WAKE",
+    y: px(124),
+    read: getCutoff,
+    save: setCutoff,
+    payloadField: "cutoff",
+  },
+  {
+    kind: "bed",
+    label: "BED",
+    y: px(216),
+    read: getBedCutoff,
+    save: setBedCutoff,
+    payloadField: "bedCutoff",
+  },
+  {
+    kind: "sleep",
+    label: "SLEEP",
+    y: px(308),
+    read: getSleepTarget,
+    save: setSleepTarget,
+    payloadField: "sleepTarget",
+  },
+];
+
+function readAllMinutes() {
+  const minutes = {};
+  FIELDS.forEach(({ kind, read }) => {
+    minutes[kind] = read();
+  });
+  return minutes;
+}
+
 Page(
   BasePage({
     state: {
-      wake: getCutoff(),
-      bed: getBedCutoff(),
-      sleep: getSleepTarget(),
-      wakeHour: null,
-      wakeMin: null,
-      bedHour: null,
-      bedMin: null,
-      sleepHour: null,
-      sleepMin: null,
+      // kind -> minutes since 0:00
+      minutes: readAllMinutes(),
+      // kind -> {hour, min} TEXT widgets
+      valueTexts: {},
     },
     build() {
       onGesture({
@@ -77,7 +110,43 @@ Page(
       header("HOUR", hourX, clusterW);
       header("MIN", minX, clusterW);
 
-      const row = (label, y, onMinusH, onPlusH, onMinusM, onPlusM) => {
+      const stepButton = (x, y, text, onClick) =>
+        hmUI.createWidget(hmUI.widget.BUTTON, {
+          x,
+          y,
+          w: cell,
+          h: px(64),
+          radius: px(14),
+          normal_color: 0x2a2a2a,
+          press_color: 0x444444,
+          text,
+          color: 0xffffff,
+          text_size: px(32),
+          click_func: onClick,
+        });
+
+      // "−" button, value text, "+" button. Returns the value text.
+      const cluster = (x, y, kind, unit, step) => {
+        stepButton(x, y, "−", () => this.adjust(kind, unit, -step));
+        const valueText = hmUI.createWidget(hmUI.widget.TEXT, {
+          x: x + cell + gap,
+          y,
+          w: cell,
+          h: px(64),
+          color: 0x34e073,
+          text_size: px(34),
+          align_h: hmUI.align.CENTER_H,
+          align_v: hmUI.align.CENTER_V,
+          text_style: hmUI.text_style.NONE,
+          text: "",
+        });
+        stepButton(x + (cell + gap) * 2, y, "+", () =>
+          this.adjust(kind, unit, step)
+        );
+        return valueText;
+      };
+
+      FIELDS.forEach(({ kind, label, y }) => {
         hmUI.createWidget(hmUI.widget.TEXT, {
           x: labelX,
           y,
@@ -90,91 +159,33 @@ Page(
           text_style: hmUI.text_style.NONE,
           text: label,
         });
-        const cluster = (x, onMinus, onPlus) => {
-          hmUI.createWidget(hmUI.widget.BUTTON, {
-            x,
-            y,
-            w: cell,
-            h: px(64),
-            radius: px(14),
-            normal_color: 0x2a2a2a,
-            press_color: 0x444444,
-            text: "−",
-            color: 0xffffff,
-            text_size: px(32),
-            click_func: onMinus,
-          });
-          const val = hmUI.createWidget(hmUI.widget.TEXT, {
-            x: x + cell + gap,
-            y,
-            w: cell,
-            h: px(64),
-            color: 0x34e073,
-            text_size: px(34),
-            align_h: hmUI.align.CENTER_H,
-            align_v: hmUI.align.CENTER_V,
-            text_style: hmUI.text_style.NONE,
-            text: "",
-          });
-          hmUI.createWidget(hmUI.widget.BUTTON, {
-            x: x + (cell + gap) * 2,
-            y,
-            w: cell,
-            h: px(64),
-            radius: px(14),
-            normal_color: 0x2a2a2a,
-            press_color: 0x444444,
-            text: "+",
-            color: 0xffffff,
-            text_size: px(32),
-            click_func: onPlus,
-          });
-          return val;
+        this.state.valueTexts[kind] = {
+          hour: cluster(hourX, y, kind, "h", 1),
+          min: cluster(minX, y, kind, "m", MIN_STEP),
         };
-        return {
-          hour: cluster(hourX, onMinusH, onPlusH),
-          min: cluster(minX, onMinusM, onPlusM),
-        };
-      };
+      });
 
-      const wake = row(
-        "WAKE",
-        px(124),
-        () => this.adjust("wake", "h", -1),
-        () => this.adjust("wake", "h", 1),
-        () => this.adjust("wake", "m", -MIN_STEP),
-        () => this.adjust("wake", "m", MIN_STEP)
-      );
-      const bed = row(
-        "BED",
-        px(216),
-        () => this.adjust("bed", "h", -1),
-        () => this.adjust("bed", "h", 1),
-        () => this.adjust("bed", "m", -MIN_STEP),
-        () => this.adjust("bed", "m", MIN_STEP)
-      );
-      const sleep = row(
-        "SLEEP",
-        px(308),
-        () => this.adjust("sleep", "h", -1),
-        () => this.adjust("sleep", "h", 1),
-        () => this.adjust("sleep", "m", -MIN_STEP),
-        () => this.adjust("sleep", "m", MIN_STEP)
-      );
-      this.state.wakeHour = wake.hour;
-      this.state.wakeMin = wake.min;
-      this.state.bedHour = bed.hour;
-      this.state.bedMin = bed.min;
-      this.state.sleepHour = sleep.hour;
-      this.state.sleepMin = sleep.min;
+      hmUI.createWidget(hmUI.widget.BUTTON, {
+        x: px(130),
+        y: px(386),
+        w: px(220),
+        h: px(36),
+        radius: px(12),
+        normal_color: 0x2a2a2a,
+        press_color: 0x444444,
+        text: "Reset to defaults",
+        color: 0xffffff,
+        text_size: px(16),
+        click_func: () => this.reset(),
+      });
 
       hmUI.createWidget(hmUI.widget.TEXT, {
         x: px(30),
-        y: px(410),
+        y: px(432),
         w: px(420),
-        h: px(30),
+        h: px(20),
         color: 0x777777,
-        text_size: px(18),
+        text_size: px(16),
         align_h: hmUI.align.CENTER_H,
         align_v: hmUI.align.CENTER_V,
         text_style: hmUI.text_style.NONE,
@@ -186,35 +197,41 @@ Page(
     render() {
       const setText = (w, v) =>
         w.setProperty(hmUI.prop.MORE, { text: fmt(v) });
-      setText(this.state.wakeHour, Math.floor(this.state.wake / 60));
-      setText(this.state.wakeMin, this.state.wake % 60);
-      setText(this.state.bedHour, Math.floor(this.state.bed / 60));
-      setText(this.state.bedMin, this.state.bed % 60);
-      setText(this.state.sleepHour, Math.floor(this.state.sleep / 60));
-      setText(this.state.sleepMin, this.state.sleep % 60);
+      FIELDS.forEach(({ kind }) => {
+        const minutes = this.state.minutes[kind];
+        setText(this.state.valueTexts[kind].hour, Math.floor(minutes / 60));
+        setText(this.state.valueTexts[kind].min, minutes % 60);
+      });
     },
-    adjust(kind, unit, d) {
-      const c = this.state[kind];
+    adjust(kind, unit, delta) {
+      const hour = Math.floor(this.state.minutes[kind] / 60);
+      const minute = this.state.minutes[kind] % 60;
       if (unit === "h") {
-        this.state[kind] =
-          ((Math.floor(c / 60) + d + 24) % 24) * 60 + (c % 60);
+        this.state.minutes[kind] = ((hour + delta + 24) % 24) * 60 + minute;
       } else {
-        this.state[kind] =
-          Math.floor(c / 60) * 60 + ((c % 60) + d + 60) % 60;
+        this.state.minutes[kind] = hour * 60 + ((minute + delta + 60) % 60);
       }
-      this.commit();
+      this.commit(kind);
     },
-    commit() {
-      setCutoff(this.state.wake);
-      setBedCutoff(this.state.bed);
-      setSleepTarget(this.state.sleep);
+    // Save only the edited value. Writing all three would turn the seasonal
+    // wake default into a fixed override.
+    commit(kind) {
+      const field = FIELDS.find((f) => f.kind === kind);
+      const minutes = this.state.minutes[kind];
+      field.save(minutes);
       this.render();
       this.request({
         method: "SET_CUTOFF",
-        cutoff: this.state.wake,
-        bedCutoff: this.state.bed,
-        sleepTarget: this.state.sleep,
+        [field.payloadField]: minutes,
       }).catch(() => {});
+    },
+    reset() {
+      resetCutoffs();
+      this.state.minutes = readAllMinutes();
+      this.render();
+      // The phone keeps its own copy; clear it too or the next app launch
+      // will push the old values back.
+      this.request({ method: "RESET_CUTOFF" }).catch(() => {});
     },
     onDestroy() {
       offGesture();

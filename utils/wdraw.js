@@ -2,64 +2,90 @@
 // Minimal streak rows, anchored to the real card bounds.
 import * as hmUI from "@zos/ui";
 import { TITLE } from "./rowgeom.js";
-import { todayObject } from "./diary.js";
-import { buildRows, renderRows } from "./rows.js";
+import { setCutoffs, todayObject } from "./diary.js";
+import { buildRows, createWidgetTracker, renderRows } from "./rows.js";
 import { logToday } from "./log.js";
 
-// Track created widgets so a redraw (widget onResume) clears the old
-// frame before drawing fresh, avoiding stacked widgets.
-let created = [];
-function track(w) {
-  created.push(w);
-  return w;
-}
+const tracker = createWidgetTracker();
 
-function cardSize(fallbackW) {
+function cardWidth() {
   try {
-    const s = hmUI.getAppWidgetSize();
-    if (s && s.w > 0 && s.h > 0) return s;
+    return hmUI.getAppWidgetSize().w || 466;
   } catch (e) {
-    // fall through to fallback
+    return 466;
   }
-  return { w: fallbackW, h: 220 };
 }
 
 export function drawTrendCard(compact) {
-  created.forEach((w) => {
-    try {
-      hmUI.deleteWidget(w);
-    } catch (e) {
-      // already gone
-    }
-  });
-  created = [];
+  tracker.clear();
   logToday();
-  const today = todayObject(new Date());
-
-  let width = 466;
-  try {
-    width = hmUI.getAppWidgetSize().w || width;
-  } catch (e) {
-    // keep default
-  }
-  const size = cardSize(width);
-
-  const rows = buildRows({ today });
+  const rows = buildRows({ today: todayObject(new Date()) });
 
   // Shortcut card: compact by design (docs: cards are glanceable, max
   // 60% of screen height). Request max height, draw tight rows in
   // card-relative coords. Widget keeps the full-size layout below.
   if (compact === true) {
+    const width = cardWidth();
     try {
       hmUI.setAppWidgetSize({ h: 270 });
     } catch (e) {
       // keep default height
     }
-    renderRows(rows, track, { compact: true, width: size.w });
+    renderRows(rows, tracker.track, { compact: true, width });
     return;
   }
 
   // Widget path: exact same geometry as the app page (single source).
-  track(hmUI.createWidget(hmUI.widget.TEXT, TITLE));
-  renderRows(rows, track, { compact: false });
+  tracker.track(hmUI.createWidget(hmUI.widget.TEXT, TITLE));
+  renderRows(rows, tracker.track, { compact: false });
+}
+
+/**
+ * Build the lifecycle shared by the shortcut card and the secondary widget.
+ *
+ * Args:
+ *   compact: True for the shortcut card layout, false for the full widget.
+ *
+ * Returns:
+ *   The options object for AppWidget or SecondaryWidget.
+ */
+export function trendWidgetLifecycle(compact) {
+  // Only redraw when the widget is actually on screen. A refresh call can
+  // arrive while the app page is foreground — drawing then would overlay
+  // the page with the widget's rows.
+  let visible = false;
+
+  function refreshHandler(cutoffs) {
+    setCutoffs(cutoffs);
+    if (!visible) return;
+    drawTrendCard(compact);
+  }
+
+  return {
+    build() {
+      visible = true;
+      drawTrendCard(compact);
+    },
+    onResume() {
+      visible = true;
+      drawTrendCard(compact);
+    },
+    onPause() {
+      visible = false;
+    },
+    onInit() {
+      try {
+        getApp()._options.globalData.messaging.onCall(refreshHandler);
+      } catch (e) {
+        // messaging not ready: rely on build/onResume
+      }
+    },
+    onDestroy() {
+      try {
+        getApp()._options.globalData.messaging.offOnCall(refreshHandler);
+      } catch (e) {
+        // already gone
+      }
+    },
+  };
 }
